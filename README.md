@@ -1,0 +1,117 @@
+# Polyglot Persistence Capstone — University Records
+
+**Advanced Databases (UEF11) · Université Constantine 2 · 2026/2027**
+
+One domain — *university records: students, programs, enrolments, grades* —
+implemented on a **PostgreSQL object-relational core** (Component A, complete),
+to be extended with a **Neo4j prerequisite graph** (Component B, scaffolded
+for the next member) and a **performance & tuning study** (Component C,
+scaffolded).
+
+| Group member | Component | Status |
+|--------------|-----------|--------|
+| _your name_  | A — PostgreSQL OR core | **complete, tested** |
+| _friend_     | B — Neo4j graph | handoff ready (see `component-b/README.md`) |
+| _friend_     | C — tuning study | handoff ready (see `component-c/README.md`) |
+
+---
+
+## Quick start (the exact marker flow)
+
+```bash
+docker compose down -v      # stop AND wipe -> guarantees a clean rebuild
+docker compose up -d        # start PostgreSQL 18 + build + seed + self-check
+docker compose logs -f postgres   # watch the whole build, then the 09 demo
+```
+
+First boot takes roughly a minute (schema → logic → security → reference
+seed → ~166,000 generated enrolments → guided demo). When the log shows
+`Demo finished`, everything has already **verified itself** — every
+"must fail" case in the demo aborts the rebuild if the engine does not
+refuse it.
+
+Explore:
+
+```bash
+# interactive psql (same credentials as the course lab)
+docker compose exec postgres psql -U student -d advdb
+
+# re-run the guided demo any time (it rolls itself back)
+docker compose exec postgres psql -U student -d advdb \
+    -f /docker-entrypoint-initdb.d/09_demo.sql
+
+# the concurrency proof: two parallel sessions racing for one seat
+bash tests/concurrency_test.sh                 # Linux / macOS / Git Bash
+powershell -ExecutionPolicy Bypass -File tests\concurrency_test.ps1   # Windows
+```
+
+Start Neo4j for Component B (same image and version as the course lab):
+
+```bash
+docker compose --profile graph up -d    # browser: http://localhost:7474 (neo4j/studentpw)
+```
+
+> If another PostgreSQL (e.g. the `advdb-lab` stack) is already bound to
+> host port 5432, stop it first (`docker stop advdb-postgres`) or change
+> the host port in `docker-compose.yml`.
+
+## Repository layout
+
+```
+university-polyglot/
+├── docker-compose.yml          postgres:18 (+ neo4j:5 behind a profile) — mirrors advdb-lab
+├── component-a/                ← COMPLETE — the PostgreSQL OR core
+│   ├── README.md               full design document: every choice and why
+│   ├── DEFENSE_NOTES.md        oral-defense Q&A prep
+│   └── sql/                    (mounted as /docker-entrypoint-initdb.d)
+│       ├── 01_schema.sql       schema `univ`: 10 tables, composite type,
+│       │                       arrays, person→student/instructor inheritance
+│       ├── 02_functions.sql    5 functions (GPA, prereq check, transcript, …)
+│       ├── 03_triggers.sql     3 triggers (seat counter, grade audit, DAG guard)
+│       ├── 04_procedures.sql   3 procedures (enrol = concurrency-safe, grade, withdraw)
+│       ├── 05_views.sql        view + security_invoker view + materialized view
+│       ├── 06_security.sql     3 roles, GRANT/REVOKE, RLS on student & enrolment
+│       ├── 07_seed_reference.sql   hand-written, readable reference rows
+│       ├── 08_seed_volume.sql   generate_series volume (~166k enrolments)
+│       └── 09_demo.sql          self-checking guided demo (rolls back)
+├── component-b/                ← HANDOFF for the Neo4j builder
+│   ├── README.md               requirements, conventions, query menu
+│   └── export_prereq_graph.sql data bridge: prints the exact node/edge lists
+├── component-c/                ← HANDOFF for the tuning study
+│   └── README.md               inherited volume, candidate queries, GIN target
+├── tests/
+│   ├── concurrency_test.sh    two parallel sessions → exactly one seat
+│   └── concurrency_test.ps1    Windows PowerShell twin
+└── docs/
+    └── schema-diagram.md       ER diagram (GitHub renders the Mermaid)
+```
+
+## What the seeded database contains
+
+After a clean `down -v && up -d` (numbers move a little each rebuild —
+`08` uses `random()`; the minimum bars are guaranteed):
+
+| Table | ~Rows | Role in the design |
+|-------|-------|--------------------|
+| `univ.enrolment` | **~166,000** | main event table (Component C tunes this) |
+| `univ.course_offering` | ~1,212 | sections: 1–2 hand, 3+ generated |
+| `univ.student` | ~5,047 | 12 hand + 35 demo-fillers + 5,000 generated |
+| `univ.instructor` | 205 | 5 hand + 200 generated |
+| `univ.course` | 120 | 15 hand + 105 generated (all with `tags` arrays) |
+| `univ.prerequisite` | ~112 | the DAG Component B mirrors into Neo4j |
+
+## Engine versions (course-lab compliance)
+
+Exactly the images the standard `advdb-lab` uses — no new tools, no changed
+engine versions: **postgres:18** (user `student`, db `advdb`), **neo4j:5**
+(`neo4j/studentpw`).
+
+## Where the documentation lives
+
+- **`component-a/README.md`** — the full design document for Component A
+  (requirements mapping, 3NF argument, OR-feature justifications, the
+  transaction-safety argument, the security model, file-by-file walkthrough).
+  This doubles as source material for the written report.
+- **`component-a/DEFENSE_NOTES.md`** — likely examiner questions with answers.
+- **`component-b/README.md`**, **`component-c/README.md`** — handoff briefs
+  so the next member can start without reading Component A's code first.

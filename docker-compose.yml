@@ -1,0 +1,80 @@
+# ============================================================================
+# Polyglot Persistence Capstone — University Records
+# Advanced Databases (UEF11) · Université Constantine 2 · 2026/2027
+#
+# Component A  = PostgreSQL 18 object-relational core  (starts by default)
+# Component B  = Neo4j 5 prerequisite graph            (profile: graph)
+#
+# This file mirrors the standard course lab (advdb-lab) exactly:
+#   - same engine images and versions  (postgres:18, neo4j:5)
+#   - same credentials                  (student/student, db: advdb)
+#   - same initdb convention            (drop .sql in an initdb/ mount)
+#
+# Typical commands (run from this folder):
+#   docker compose down -v          # stop AND wipe data (fresh rebuild)
+#   docker compose up -d            # start PostgreSQL (+ runs component-a/sql)
+#   docker compose --profile graph up -d   # also start Neo4j (component B)
+#   docker compose logs -f postgres # watch the first-boot init + demo run
+#   docker compose exec postgres psql -U student -d advdb   # interactive psql
+#
+# NOTE: if another PostgreSQL (e.g. the advdb-lab stack) is already bound to
+# host port 5432, stop it first, or change the left-hand port below.
+# ============================================================================
+
+name: university-polyglot
+
+services:
+  # --------------------------------------------------------------------------
+  # PostgreSQL 18 — object-relational core (Component A)
+  # --------------------------------------------------------------------------
+  postgres:
+    image: postgres:18
+    container_name: univ-postgres
+    environment:
+      POSTGRES_USER: student
+      POSTGRES_PASSWORD: student
+      POSTGRES_DB: advdb
+    ports:
+      - "5432:5432"
+    volumes:
+      # PG18 images store data in a major-version subdirectory under this
+      # mount (same convention as the course lab compose) — NOT /data.
+      - pgdata:/var/lib/postgresql
+      # Everything in component-a/sql runs ONCE on first startup, in file
+      # name order: schema, functions, triggers, procedures, views, security,
+      # reference seed, volume seed, demo (the demo rolls itself back).
+      - ./component-a/sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U student -d advdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # first boot generates ~170k rows of seed data; give it time
+      start_period: 180s
+    restart: unless-stopped
+
+  # --------------------------------------------------------------------------
+  # Neo4j 5 — prerequisite graph (Component B, same version as the course lab)
+  #   Browser UI: http://localhost:7474   |   Bolt: bolt://localhost:7687
+  #   Login: neo4j / studentpw
+  # Hidden behind a profile: a plain `docker compose up -d` starts only
+  # PostgreSQL, so a marker can rebuild Component A alone.
+  # --------------------------------------------------------------------------
+  neo4j:
+    image: neo4j:5
+    profiles: ["graph"]
+    container_name: univ-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/studentpw
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4jdata:/data
+      # hand the graph builder the exported prerequisite data + cypher seeds
+      - ./component-b:/component-b:ro
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  neo4jdata:

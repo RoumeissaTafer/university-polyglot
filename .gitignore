@@ -1,0 +1,16 @@
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Local logs / scratch output (e.g. concurrency test captures)
+*.log
+tests/out*.txt
+
+# Never commit database data directories
+pgdata/

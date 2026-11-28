@@ -1,0 +1,9 @@
+# Shell scripts MUST keep LF endings or bash (Git Bash / WSL / lab Linux)
+# fails with cryptic "bad interpreter" errors after a Windows checkout.
+*.sh text eol=lf
+
+# SQL files run inside the Linux container: keep them LF too.
+*.sql text eol=lf
+
+# Normalize the rest gently.
+* text=auto
