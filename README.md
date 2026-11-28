@@ -3,15 +3,14 @@
 **Advanced Databases (UEF11) · Université Constantine 2 · 2026/2027**
 
 One domain — *university records: students, programs, enrolments, grades* —
-implemented on a **PostgreSQL object-relational core** (Component A, complete),
-to be extended with a **Neo4j prerequisite graph** (Component B, scaffolded
-for the next member) and a **performance & tuning study** (Component C,
-scaffolded).
+implemented on a **PostgreSQL object-relational core** (Component A,
+complete), extended with a **Neo4j prerequisite graph** (Component B,
+complete) and a **performance & tuning study** (Component C, scaffolded).
 
 | Group member | Component | Status |
 |--------------|-----------|--------|
 | _your name_  | A — PostgreSQL OR core | **complete, tested** |
-| _friend_     | B — Neo4j graph | handoff ready (see `component-b/README.md`) |
+| _friend_     | B — Neo4j prerequisite graph | **complete, tested** (see `component-b/README.md`) |
 | _friend_     | C — tuning study | handoff ready (see `component-c/README.md`) |
 
 ---
@@ -49,11 +48,22 @@ Start Neo4j for Component B (same image and version as the course lab):
 
 ```bash
 docker compose --profile graph up -d    # browser: http://localhost:7474 (neo4j/studentpw)
+
+# load the native prerequisite graph (idempotent), then run Q0–Q7
+docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw \
+    -f /component-b/load_graph.cypher
+docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw \
+    -f /component-b/queries.cypher
 ```
+
+> To wipe **both** databases, use `docker compose --profile graph down -v`.
+> A plain `docker compose down -v` only stops the default (PostgreSQL)
+> service; profiled services such as Neo4j must be named in the profile.
 
 > If another PostgreSQL (e.g. the `advdb-lab` stack) is already bound to
 > host port 5432, stop it first (`docker stop advdb-postgres`) or change
-> the host port in `docker-compose.yml`.
+> the host port in `docker-compose.yml`. Same for Neo4j on 7474/7687
+> (`docker stop advdb-neo4j`).
 
 ## Repository layout
 
@@ -74,9 +84,14 @@ university-polyglot/
 │       ├── 07_seed_reference.sql   hand-written, readable reference rows
 │       ├── 08_seed_volume.sql   generate_series volume (~166k enrolments)
 │       └── 09_demo.sql          self-checking guided demo (rolls back)
-├── component-b/                ← HANDOFF for the Neo4j builder
-│   ├── README.md               requirements, conventions, query menu
-│   └── export_prereq_graph.sql data bridge: prints the exact node/edge lists
+├── component-b/                ← COMPLETE — the Neo4j prerequisite graph
+│   ├── README.md               design doc: model, data, queries, defense Q&A
+│   ├── justification.md        the required half-page written justification
+│   ├── load_graph.cypher       native nodes/edges loaded from CSV
+│   ├── queries.cypher          Q0–Q7: traversal + aggregation queries
+│   ├── data/                   snapshot exported from Component A
+│   ├── export_graph_data.sh    regenerate that snapshot from PostgreSQL
+│   └── export_prereq_graph.sql data bridge helper (from the original handoff)
 ├── component-c/                ← HANDOFF for the tuning study
 │   └── README.md               inherited volume, candidate queries, GIN target
 ├── tests/
@@ -113,5 +128,9 @@ engine versions: **postgres:18** (user `student`, db `advdb`), **neo4j:5**
   transaction-safety argument, the security model, file-by-file walkthrough).
   This doubles as source material for the written report.
 - **`component-a/DEFENSE_NOTES.md`** — likely examiner questions with answers.
-- **`component-b/README.md`**, **`component-c/README.md`** — handoff briefs
-  so the next member can start without reading Component A's code first.
+- **`component-b/README.md`** — the Component B design document (native
+  graph model, data provenance, the seven queries with their results, the
+  consistency boundary, and defense Q&A); **`component-b/justification.md`**
+  is the required half-page argument.
+- **`component-c/README.md`** — handoff brief so the tuner can start
+  without reading Component A's code first.

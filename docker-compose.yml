@@ -66,6 +66,8 @@ services:
     container_name: univ-neo4j
     environment:
       NEO4J_AUTH: neo4j/studentpw
+      # LOAD CSV resolves file:/// against this directory (read-only mount below)
+      NEO4J_server_directories_import: /component-b/data
     ports:
       - "7474:7474"
       - "7687:7687"

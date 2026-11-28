@@ -60,11 +60,13 @@ echo "[3/5] two sessions, synchronized to wake at the same wall-clock tick,"
 echo "      each trying to take the same single seat..."
 # Both sessions sleep until the next epoch-multiple-of-5, then enrol —
 # so the two proc_enrol calls genuinely overlap in time.
-RUN_SQL="SELECT pg_sleep((5.0 - (extract(epoch FROM clock_timestamp()) % 5))::double precision); CALL univ.proc_enrol(%s, $OFF);"
+# Substitute the student id by string replacement, NOT printf: the SQL also
+# contains a modulo (% 5), which printf would read as a format specifier.
+RUN_SQL="SELECT pg_sleep((5.0 - (extract(epoch FROM clock_timestamp()) % 5))::double precision); CALL univ.proc_enrol(STUDENT_ID, $OFF);"
 
-sql_try "$(printf "$RUN_SQL" "$S1")" > tests/out1.txt 2>&1 &
+sql_try "${RUN_SQL/STUDENT_ID/$S1}" > tests/out1.txt 2>&1 &
 P1=$!
-sql_try "$(printf "$RUN_SQL" "$S2")" > tests/out2.txt 2>&1 &
+sql_try "${RUN_SQL/STUDENT_ID/$S2}" > tests/out2.txt 2>&1 &
 P2=$!
 wait "$P1" "$P2"
 

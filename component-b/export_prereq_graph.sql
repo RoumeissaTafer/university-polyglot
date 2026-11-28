@@ -14,11 +14,13 @@
 --   docker compose exec -T postgres psql -U student -d advdb -A -t \
 --       -c "SELECT ..." > component-b/prereq_edges.csv
 --
--- Suggested Cypher model (for the justification write-up):
---   (:Course {code, title, dept, credits, tags})
---   (:Student {id, name, status})
---   [:REQUIRES {min_grade}]     <- from univ.prerequisite (this export)
---   [:ENROLLED_IN {term, year}] <- from univ.enrolment (optional slice)
+-- Implemented Cypher model (see load_graph.cypher in this folder):
+--   (:Course {code, title, credits, studyYear, tags})
+--   (:Student {studentNo, name, status, cohortYear})
+--   [:REQUIRES {minGrade}]        <- from univ.prerequisite (this export)
+--   [:PASSED {grade, year, term}] <- from a COMPLETED enrolment
+--   [:FAILED {grade, year, term}] <- from a FAILED enrolment
+--   [:ENROLLED_IN {year, term}]   <- from a current enrolment
 --
 -- The access pattern that makes the graph a genuinely better fit:
 --   "Which courses must Amine pass, in what order, before Bases de Données

@@ -30,10 +30,14 @@ Write-Host "[1/5] making sure the database is up..."
 docker compose up -d postgres | Out-Null
 
 Write-Host "[2/5] creating the fixture: a 1-seat section + 2 fresh ACTIVE students"
-$fixture = @"
+# Delete-only cleanup is reused at the end. Do NOT re-run $fixture there:
+# that would delete the fixture and immediately insert it again.
+$cleanup = @"
 DELETE FROM univ.enrolment WHERE offering_id IN (SELECT offering_id FROM univ.course_offering WHERE course_code='MATH1001' AND term='FALL' AND acad_year=2026 AND section_no=7);
 DELETE FROM univ.course_offering WHERE course_code='MATH1001' AND term='FALL' AND acad_year=2026 AND section_no=7;
 DELETE FROM univ.student WHERE student_no IN ('90000101','90000102');
+"@
+$fixture = $cleanup + @"
 INSERT INTO univ.student (full_name, email, student_no, program_code, cohort_year, status) VALUES
   ('Conc Un',  'conc101@univ-c2.dz', '90000101', 'INFOL', 2026, 'ACTIVE'),
   ('Conc Deux','conc102@univ-c2.dz', '90000102', 'INFOL', 2026, 'ACTIVE');
@@ -91,6 +95,6 @@ else {
     exit 1
 }
 
-# cleanup: the fixture is disposable
-Invoke-Sql $fixture | Out-Null
+# cleanup: the fixture is disposable (delete only, never re-insert)
+Invoke-Sql $cleanup | Out-Null
 Write-Host "fixture cleaned up - database back to its seeded state."

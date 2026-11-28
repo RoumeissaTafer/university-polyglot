@@ -1,0 +1,121 @@
+code,title,credits,studyYear,deptCode,tags
+BIOL5006,Biologie — Module 5006,3,2,BIOL,systems|security
+BIOL5012,Biologie — Module 5012,4,3,BIOL,core|statistics
+BIOL5018,Biologie — Module 5018,5,4,BIOL,systems|security
+BIOL5024,Biologie — Module 5024,6,5,BIOL,core|statistics
+BIOL5030,Biologie — Module 5030,2,1,BIOL,systems|security
+BIOL5036,Biologie — Module 5036,3,2,BIOL,core|statistics
+BIOL5042,Biologie — Module 5042,4,3,BIOL,systems|security
+BIOL5048,Biologie — Module 5048,5,4,BIOL,core|statistics
+BIOL5054,Biologie — Module 5054,6,5,BIOL,systems|security
+BIOL5060,Biologie — Module 5060,2,1,BIOL,core|statistics
+BIOL5066,Biologie — Module 5066,3,2,BIOL,systems|security
+BIOL5072,Biologie — Module 5072,4,3,BIOL,core|statistics
+BIOL5078,Biologie — Module 5078,5,4,BIOL,systems|security
+BIOL5084,Biologie — Module 5084,6,5,BIOL,core|statistics
+BIOL5090,Biologie — Module 5090,2,1,BIOL,systems|security
+BIOL5096,Biologie — Module 5096,3,2,BIOL,core|statistics
+BIOL5102,Biologie — Module 5102,4,3,BIOL,systems|security
+ECON5005,Économie — Module 5005,2,1,ECON,statistics|web
+ECON5011,Économie — Module 5011,3,2,ECON,security|seminar
+ECON5017,Économie — Module 5017,4,3,ECON,statistics|web
+ECON5023,Économie — Module 5023,5,4,ECON,security|seminar
+ECON5029,Économie — Module 5029,6,5,ECON,statistics|web
+ECON5035,Économie — Module 5035,2,1,ECON,security|seminar
+ECON5041,Économie — Module 5041,3,2,ECON,statistics|web
+ECON5047,Économie — Module 5047,4,3,ECON,security|seminar
+ECON5053,Économie — Module 5053,5,4,ECON,statistics|web
+ECON5059,Économie — Module 5059,6,5,ECON,security|seminar
+ECON5065,Économie — Module 5065,2,1,ECON,statistics|web
+ECON5071,Économie — Module 5071,3,2,ECON,security|seminar
+ECON5077,Économie — Module 5077,4,3,ECON,statistics|web
+ECON5083,Économie — Module 5083,5,4,ECON,security|seminar
+ECON5089,Économie — Module 5089,6,5,ECON,statistics|web
+ECON5095,Économie — Module 5095,2,1,ECON,security|seminar
+ECON5101,Économie — Module 5101,3,2,ECON,statistics|web
+ELEC1001,Circuits Électriques,3,1,ELEC,electronics|circuits
+ELEC5004,Électronique — Module 5004,6,5,ELEC,seminar|algorithms
+ELEC5010,Électronique — Module 5010,2,1,ELEC,web|project
+ELEC5016,Électronique — Module 5016,3,2,ELEC,seminar|algorithms
+ELEC5022,Électronique — Module 5022,4,3,ELEC,web|project
+ELEC5028,Électronique — Module 5028,5,4,ELEC,seminar|algorithms
+ELEC5034,Électronique — Module 5034,6,5,ELEC,web|project
+ELEC5040,Électronique — Module 5040,2,1,ELEC,seminar|algorithms
+ELEC5046,Électronique — Module 5046,3,2,ELEC,web|project
+ELEC5052,Électronique — Module 5052,4,3,ELEC,seminar|algorithms
+ELEC5058,Électronique — Module 5058,5,4,ELEC,web|project
+ELEC5064,Électronique — Module 5064,6,5,ELEC,seminar|algorithms
+ELEC5070,Électronique — Module 5070,2,1,ELEC,web|project
+ELEC5076,Électronique — Module 5076,3,2,ELEC,seminar|algorithms
+ELEC5082,Électronique — Module 5082,4,3,ELEC,web|project
+ELEC5088,Électronique — Module 5088,5,4,ELEC,seminar|algorithms
+ELEC5094,Électronique — Module 5094,6,5,ELEC,web|project
+ELEC5100,Électronique — Module 5100,2,1,ELEC,seminar|algorithms
+INFO1001,Algorithmique et Programmation I,4,1,INFO,programming|c|algorithms
+INFO1002,Algorithmique et Programmation II,4,1,INFO,programming|algorithms|recursion
+INFO1003,Structures de Données,4,2,INFO,algorithms|data-structures
+INFO1004,Architecture des Ordinateurs,3,1,INFO,systems|hardware
+INFO2001,Bases de Données Relationnelles,5,2,INFO,sql|databases|relational
+INFO2002,Programmation Orientée Objet,4,2,INFO,programming|oop|java
+INFO2003,Systèmes d'Exploitation,4,2,INFO,systems|os
+INFO2004,Réseaux Informatiques,3,3,INFO,systems|networks
+INFO3001,Bases de Données Avancées,5,3,INFO,databases|distributed|nosql
+INFO3002,Intelligence Artificielle,5,3,INFO,ai|algorithms
+INFO5001,Informatique — Module 5001,3,2,INFO,elective|systems
+INFO5007,Informatique — Module 5007,4,3,INFO,ai|core
+INFO5013,Informatique — Module 5013,5,4,INFO,elective|systems
+INFO5019,Informatique — Module 5019,6,5,INFO,ai|core
+INFO5025,Informatique — Module 5025,2,1,INFO,elective|systems
+INFO5031,Informatique — Module 5031,3,2,INFO,ai|core
+INFO5037,Informatique — Module 5037,4,3,INFO,elective|systems
+INFO5043,Informatique — Module 5043,5,4,INFO,ai|core
+INFO5049,Informatique — Module 5049,6,5,INFO,elective|systems
+INFO5055,Informatique — Module 5055,2,1,INFO,ai|core
+INFO5061,Informatique — Module 5061,3,2,INFO,elective|systems
+INFO5067,Informatique — Module 5067,4,3,INFO,ai|core
+INFO5073,Informatique — Module 5073,5,4,INFO,elective|systems
+INFO5079,Informatique — Module 5079,6,5,INFO,ai|core
+INFO5085,Informatique — Module 5085,2,1,INFO,elective|systems
+INFO5091,Informatique — Module 5091,3,2,INFO,ai|core
+INFO5097,Informatique — Module 5097,4,3,INFO,elective|systems
+INFO5103,Informatique — Module 5103,5,4,INFO,ai|core
+MATH1001,Analyse I,5,1,MATH,mathematics|analysis
+MATH1002,Algèbre Linéaire,4,1,MATH,mathematics|algebra
+MATH1003,Probabilités et Statistiques,4,2,MATH,mathematics|statistics
+MATH5002,Mathématiques — Module 5002,4,3,MATH,lab|ai
+MATH5008,Mathématiques — Module 5008,5,4,MATH,data|elective
+MATH5014,Mathématiques — Module 5014,6,5,MATH,lab|ai
+MATH5020,Mathématiques — Module 5020,2,1,MATH,data|elective
+MATH5026,Mathématiques — Module 5026,3,2,MATH,lab|ai
+MATH5032,Mathématiques — Module 5032,4,3,MATH,data|elective
+MATH5038,Mathématiques — Module 5038,5,4,MATH,lab|ai
+MATH5044,Mathématiques — Module 5044,6,5,MATH,data|elective
+MATH5050,Mathématiques — Module 5050,2,1,MATH,lab|ai
+MATH5056,Mathématiques — Module 5056,3,2,MATH,data|elective
+MATH5062,Mathématiques — Module 5062,4,3,MATH,lab|ai
+MATH5068,Mathématiques — Module 5068,5,4,MATH,data|elective
+MATH5074,Mathématiques — Module 5074,6,5,MATH,lab|ai
+MATH5080,Mathématiques — Module 5080,2,1,MATH,data|elective
+MATH5086,Mathématiques — Module 5086,3,2,MATH,lab|ai
+MATH5092,Mathématiques — Module 5092,4,3,MATH,data|elective
+MATH5098,Mathématiques — Module 5098,5,4,MATH,lab|ai
+MATH5104,Mathématiques — Module 5104,6,5,MATH,data|elective
+PHYS1001,Physique Générale I,4,1,PHYS,physics
+PHYS5003,Physique — Module 5003,5,4,PHYS,project|data
+PHYS5009,Physique — Module 5009,6,5,PHYS,algorithms|lab
+PHYS5015,Physique — Module 5015,2,1,PHYS,project|data
+PHYS5021,Physique — Module 5021,3,2,PHYS,algorithms|lab
+PHYS5027,Physique — Module 5027,4,3,PHYS,project|data
+PHYS5033,Physique — Module 5033,5,4,PHYS,algorithms|lab
+PHYS5039,Physique — Module 5039,6,5,PHYS,project|data
+PHYS5045,Physique — Module 5045,2,1,PHYS,algorithms|lab
+PHYS5051,Physique — Module 5051,3,2,PHYS,project|data
+PHYS5057,Physique — Module 5057,4,3,PHYS,algorithms|lab
+PHYS5063,Physique — Module 5063,5,4,PHYS,project|data
+PHYS5069,Physique — Module 5069,6,5,PHYS,algorithms|lab
+PHYS5075,Physique — Module 5075,2,1,PHYS,project|data
+PHYS5081,Physique — Module 5081,3,2,PHYS,algorithms|lab
+PHYS5087,Physique — Module 5087,4,3,PHYS,project|data
+PHYS5093,Physique — Module 5093,5,4,PHYS,algorithms|lab
+PHYS5099,Physique — Module 5099,6,5,PHYS,project|data
+PHYS5105,Physique — Module 5105,2,1,PHYS,algorithms|lab
