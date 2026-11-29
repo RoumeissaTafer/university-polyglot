@@ -55,6 +55,10 @@ recursive CTE joined to two anti-joins.
 
 ## 3. The native graph model
 
+Rendered model diagram (for the report and slides):
+[`docs/er/component-b-graph-model.png`](../docs/er/component-b-graph-model.png)
+(vector: `.svg`; editable source: `docs/er/component-b-graph-model.mmd`).
+
 ### 3.1 Nodes and relationships
 
 | Element | Properties | Why it is a node / relationship |

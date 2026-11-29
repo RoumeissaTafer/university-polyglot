@@ -1,0 +1,21 @@
+graph LR
+    %% ================================================================
+    %% Component B - Neo4j property-graph model (the metamodel:
+    %% node classes and relationship types with their properties)
+    %% ================================================================
+
+    Dept(("Department<br/>code<br/>name"))
+    Prog(("Program<br/>code<br/>title"))
+    Cour(("Course<br/>code<br/>title<br/>credits<br/>studyYear<br/>tags"))
+    Stud(("Student<br/>studentNo<br/>name<br/>status<br/>cohortYear"))
+
+    Prog -->|OWNED_BY| Dept
+    Cour -->|BELONGS_TO| Dept
+    Cour -->|"REQUIRES<br/>{minGrade}"| Cour
+    Stud -->|STUDIES_IN| Prog
+    Stud -->|"PASSED<br/>{grade, year, term}"| Cour
+    Stud -->|"FAILED<br/>{grade, year, term}"| Cour
+    Stud -->|"ENROLLED_IN<br/>{year, term}"| Cour
+
+    classDef node fill:#f5f5ff,stroke:#6a6aba,stroke-width:2px,color:#222;
+    class Dept,Prog,Cour,Stud node;

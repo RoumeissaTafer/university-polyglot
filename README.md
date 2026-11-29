@@ -98,7 +98,10 @@ university-polyglot/
 │   ├── concurrency_test.sh    two parallel sessions → exactly one seat
 │   └── concurrency_test.ps1    Windows PowerShell twin
 └── docs/
-    └── schema-diagram.md       ER diagram (GitHub renders the Mermaid)
+    ├── schema-diagram.md       ER + graph-model docs (GitHub renders the Mermaid)
+    └── er/                     rendered ER diagram & Neo4j model (PNG + SVG,
+                                with editable .mmd sources and regeneration
+                                commands) — paste these into the report
 ```
 
 ## What the seeded database contains

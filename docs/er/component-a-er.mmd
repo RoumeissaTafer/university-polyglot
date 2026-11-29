@@ -1,0 +1,105 @@
+erDiagram
+    %% ================================================================
+    %% Component A - University records: ER diagram (crow's foot)
+    %% Rendered to PNG/SVG with docker ghcr.io/mermaid-js/mermaid-cli
+    %% ================================================================
+
+    DEPARTMENT ||--o{ PROGRAM : offers
+    DEPARTMENT ||--o{ COURSE : hosts
+    DEPARTMENT ||--o{ INSTRUCTOR : employs
+    PROGRAM ||--o{ STUDENT : registers
+
+    COURSE ||--o{ COURSE_OFFERING : "taught as (sections)"
+    INSTRUCTOR ||--o{ COURSE_OFFERING : teaches
+
+    COURSE ||--o{ PREREQUISITE : "gated course (course_code)"
+    COURSE ||--o{ PREREQUISITE : "required course (requires)"
+
+    STUDENT ||--o{ ENROLMENT : has
+    COURSE_OFFERING ||--o{ ENROLMENT : fills
+
+    ENROLMENT ||--o{ GRADE_AUDIT : "audited by (no FK: ledger)"
+
+    %% PostgreSQL table inheritance drawn as 1:1 is-a links
+    PERSON ||--|| STUDENT : "INHERITS (is-a)"
+    PERSON ||--|| INSTRUCTOR : "INHERITS (is-a)"
+
+    DEPARTMENT {
+        text dept_code PK "3-5 uppercase letters, e.g. INFO"
+        text dept_name UK
+        text building
+        text phone
+        full_address office_addr "composite type column"
+    }
+    PROGRAM {
+        text program_code PK "e.g. INFOL"
+        text title UK
+        text level "LICENCE / MASTER / PHD"
+        text dept_code FK
+        smallint ects_total "120..360 (L=180, M=120)"
+    }
+    PERSON {
+        bigint person_id PK "shared sequence across both children"
+        text full_name
+        text email "unique per child table"
+        full_address home_addr "composite type column"
+        date created_on
+    }
+    STUDENT {
+        bigint person_id PK "inherited identity; child-level PK"
+        text student_no UK "6-10 digits"
+        text program_code FK
+        smallint cohort_year "2000..2100"
+        text status "ACTIVE / GRADUATED / SUSPENDED / WITHDRAWN"
+    }
+    INSTRUCTOR {
+        bigint person_id PK "inherited identity; child-level PK"
+        text staff_no UK "STF#####"
+        text rank "ASSISTANT / LECTURER / PROFESSOR"
+        text dept_code FK
+        numeric monthly_salary "CHECK > 0"
+        text office_hours "ARRAY - collection column"
+    }
+    COURSE {
+        text course_code PK "e.g. INFO2001"
+        text title UK
+        text dept_code FK
+        smallint credits "1..12 ECTS"
+        smallint study_year "1..5"
+        text tags "ARRAY - GIN target for Component C"
+    }
+    PREREQUISITE {
+        text course_code PK, FK "the gated course"
+        text requires PK, FK "the course that must be passed"
+        numeric min_grade "default 10; 0..20"
+    }
+    COURSE_OFFERING {
+        bigint offering_id PK "GENERATED ALWAYS AS IDENTITY"
+        text course_code FK
+        text term "FALL / SPRING"
+        smallint acad_year
+        smallint section_no "UNIQUE with course+term+year"
+        bigint instructor_id FK
+        text room
+        smallint capacity "1..500"
+        smallint seats_taken "trigger-maintained; CHECK <= capacity"
+    }
+    ENROLMENT {
+        bigint enrolment_id PK "GENERATED ALWAYS AS IDENTITY"
+        bigint student_id FK
+        bigint offering_id FK
+        text status "ENROLLED / COMPLETED / FAILED / DROPPED"
+        numeric grade "0..20; present iff final state"
+        date registered_on
+        date completed_on "CHECK >= registered_on"
+    }
+    GRADE_AUDIT {
+        bigint audit_id PK "GENERATED ALWAYS AS IDENTITY"
+        bigint enrolment_id "deliberately NO FK (immutable ledger)"
+        numeric old_grade
+        numeric new_grade
+        text old_status
+        text new_status
+        text changed_by "app.actor context or session user"
+        timestamptz changed_at
+    }

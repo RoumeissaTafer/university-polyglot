@@ -1,6 +1,25 @@
 # Schema diagram — Component A (schema `univ`)
 
-## Mermaid ER view (renders on GitHub)
+## Rendered diagrams (for the report and slides)
+
+| Diagram | File | Shows |
+|---|---|---|
+| **ER diagram** (crow's foot, all 10 tables with PK/FK/UK and domain comments) | [`er/component-a-er.png`](er/component-a-er.png) · [`er/component-a-er.svg`](er/component-a-er.svg) | the PostgreSQL core — print/slide ready |
+| **Component B graph model** (node classes + relationship types) | [`er/component-b-graph-model.png`](er/component-b-graph-model.png) · [`er/component-b-graph-model.svg`](er/component-b-graph-model.svg) | the Neo4j property-graph metamodel |
+
+Editable sources live next to the images (`er/*.mmd`). Regenerate either of
+them with one command (Node + any local Chromium: Chrome or Edge):
+
+```bash
+# point puppeteer at your browser (once)
+#   docs/er/puppeteer.local.json -> "executablePath": ".../msedge.exe or chrome.exe"
+npx.cmd -y @mermaid-js/mermaid-cli -i docs/er/component-a-er.mmd -o docs/er/component-a-er.png -p docs/er/puppeteer.local.json -s 2 -b white
+npx.cmd -y @mermaid-js/mermaid-cli -i docs/er/component-b-graph-model.mmd -o docs/er/component-b-graph-model.png -p docs/er/puppeteer.local.json -s 2 -b white
+```
+
+(Use `-o ...svg` without `-s` for the vector versions.)
+
+## Mermaid ER view (renders natively on GitHub)
 
 ```mermaid
 erDiagram
