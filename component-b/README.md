@@ -177,6 +177,10 @@ still starts only PostgreSQL (the marker's Component A flow).
 docker compose up -d postgres
 docker compose --profile graph up -d
 
+# 1b. wait until Neo4j accepts connections (first boot: ~30-60 seconds)
+until docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw \
+      "RETURN 1" >/dev/null 2>&1; do sleep 5; done; echo "Neo4j ready"
+
 # 2. load the graph (idempotent: wipes and reloads this dedicated instance)
 docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw \
     -f /component-b/load_graph.cypher
