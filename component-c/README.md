@@ -21,7 +21,7 @@ re-measures the identical workload.
 | Add the right indexes, including a GIN index for an array/JSONB column | `indexes.sql`: composite B-tree, partial B-tree, **GIN on `course.tags`** |
 | Re-measure and report before/after plans and timings in a small table | `after.sql` → `measurements/after.txt`; table in `results.md` §2 |
 | Discuss one index trade-off (write cost, storage) | `write_cost.sql` (median of five 5,000-row batches) and `results.md` §5: +4.47 µs/enrolment, 1.8 MB |
-| Optional: Citus distribution | **not attempted** — explicitly optional in the brief; no Citus service was added |
+| Optional: Citus distribution | **implemented and measured** — `citus/` profile + `citus/results.md` (pruning wins vs un-indexed; tuned single-node still wins at 162k rows) |
 
 ---
 
@@ -132,5 +132,28 @@ un-tuned state, `docker compose down -v && docker compose up -d`.
 - The main event table is 162,871 rows, at the lower end of the brief's
   range. It is large enough for a visible un-indexed scan, but absolute
   times are tens of milliseconds, not hundreds.
-- Citus is optional and was not attempted. No distributed numbers are
-  claimed.
+- Citus is optional; it **was** attempted and measured. The Citus 14.2 image
+  bundles PostgreSQL 17 (not 18), and the distributed table has no indexes,
+  triggers, RLS or FKs. It is an isolated bonus, not part of the core
+  PostgreSQL 18 system. See `citus/results.md`.
+
+---
+
+## 7. Optional Citus bonus (measured)
+
+The bonus uses the same 162,871-row `univ.enrolment` table, copied to a
+Citus 14.2 cluster (coordinator + 2 workers, 8 shards, distributed by
+`offering_id`). On an un-indexed single-node baseline forced to a sequential
+scan:
+
+| Query | Single-node (un-indexed) | Citus distributed | Result |
+|---|---:|---:|---|
+| Q1 roster (`offering_id = 301`) | 22.563 ms | **4.380 ms** | **5.15× faster** (Task Count 1) |
+| Q2 failing grades (`grade < 10`) | 32.691 ms | 30.830 ms | parity (Task Count 8) |
+
+Component C's tuned single node is still much faster: **0.262 ms** for Q1
+and **25.088 ms** for Q2. The honest conclusion is that distribution does
+not replace indexes at this data size; it wins the pruning case against an
+un-indexed scan and pays coordinator/network overhead on cross-shard work.
+Full method, plans and limitations: **`citus/results.md`**; runner:
+`citus/run_citus_bonus.sh` / `.ps1`.

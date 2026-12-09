@@ -159,7 +159,29 @@ returns to the un-tuned state required for a fresh demonstration.
 
 ---
 
-## 7. Limitations
+## 7. Optional Citus bonus (measured)
+
+The optional bonus is implemented under `component-c/citus/`. It copies the
+same 162,871-row `univ.enrolment` table into a Citus 14.2 cluster
+(coordinator + 2 workers, 8 shards, distributed by `offering_id`) and
+compares two queries on an un-indexed single-node baseline forced to a
+sequential scan:
+
+| Query | Single-node (un-indexed) | Citus distributed | Result |
+|---|---:|---:|---|
+| Q1 roster (`offering_id = 301`) | 22.563 ms | **4.380 ms** | **5.15× faster** (Task Count 1) |
+| Q2 failing grades (`grade < 10`) | 32.691 ms | 30.830 ms | parity (Task Count 8) |
+
+The pruned query wins; the cross-shard query pays coordinator/network
+overhead and is only at parity. Against **Component C's tuned** single node
+(Q1 0.262 ms, Q2 25.088 ms), Citus is slower — a 1.8 MB index set is much
+cheaper than distribution at this size. Citus would become attractive with a
+much larger event table or a multi-tenant/write-heavy workload. Full details,
+plans and the PG17 caveat: **`citus/results.md`**.
+
+---
+
+## 8. Limitations
 
 - Numbers come from one clean rebuild. `random()` changes the generated
   enrolments slightly each rebuild, so timings move by a few percent; the
@@ -173,5 +195,6 @@ returns to the un-tuned state required for a fresh demonstration.
   large enough that the un-indexed scans are measurable, but the absolute
   times are tens of milliseconds rather than hundreds. Scaling the volume
   seed by 10 would make the same plans slower without changing the lesson.
-- Citus (optional bonus) was not attempted. The brief marks it optional;
-  no Citus service or claim is included.
+- The Citus bonus runs PostgreSQL 17 (the Citus 14.2 bundle), not the core
+  PostgreSQL 18; it is an isolated optional profile. Its table has no
+  indexes, triggers, RLS or FKs. Q2 is reported as parity, not a stable win.

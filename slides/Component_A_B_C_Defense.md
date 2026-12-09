@@ -300,7 +300,7 @@ asserted: +4.47 microseconds per enrolment and 1.8 MB of storage.
 - B is a snapshot; re-export after reseeding for exact generated data.
 - A keeps the security perimeter; B is not the student portal store.
 - Written report is complete; final end-to-end defense rehearsal remains.
-- Optional Citus distribution bonus (not attempted).
+- Citus bonus measured: pruning win; tuned single-node still wins.
 
 **Closing line:** One domain · right engine per workload · invariants where
 the data lives · evidence for every claim.
@@ -308,6 +308,8 @@ the data lives · evidence for every claim.
 **Speaker notes.** Close on judgement, not tool count. The strongest decisions
 are the concurrency-safe operation, the engine-enforced security model, the
 native graph model backed by cross-engine checks, and the measured C
-trade-off. Be honest about limitations: B is eventually consistent, and the
-GIN index is not chosen at the current catalogue size. The report is complete;
-the remaining work is the live rehearsal.
+trade-off. The optional Citus bonus is also measured: per-shard pruning beat
+an un-indexed single-node scan (5.15×), but cross-shard work was only parity
+and the tuned single node remained faster. Be honest about limitations: B is
+eventually consistent, and Citus uses PG17 in an isolated profile. The report
+is complete; the remaining work is the live rehearsal.

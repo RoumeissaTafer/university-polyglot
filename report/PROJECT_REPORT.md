@@ -264,23 +264,37 @@ The PDF asks for one trade-off discussion (PDF p. 2). The measurement inserts fi
 
 The two enrolment indexes add **22.362 ms per 5,000 rows**, or **4.47 µs per enrolment**, about **+43 %** on the isolated batch, plus 1.8 MB of storage. That is a real cost: every INSERT, UPDATE and DELETE now maintains two extra B-trees. We accept it because Q1 is a hot portal/roster path (77.6× faster) and Q2 is a repeated registrar report. The application's real enrolment path also pays the seat-counter trigger and FK checks (roughly 0.19 ms per row), so the index overhead is a fraction of the end-to-end write cost. A system with a much heavier write/read ratio could keep only Q1's index and compute Q2 as a periodic report.
 
-## 6.5 Limitations of the study
+## 6.5 Optional Citus bonus (implemented and measured)
+
+The optional bonus (PDF p. 3; checklist pp. 4–5) distributes the real 162,871-row `univ.enrolment` table by `offering_id` in a Citus 14.2 cluster (coordinator + two workers, eight shards). The Citus image bundles PostgreSQL 17, not 18; the bonus is an isolated `--profile citus` experiment and the core system stays on PostgreSQL 18. The Citus table has no secondary indexes, triggers, RLS or foreign keys; only distribution is being measured.
+
+The baseline is the same table on PostgreSQL 18 forced to a sequential scan, which represents Component C's un-indexed "before" state. Five warm runs per query:
+
+| Query | Single-node, un-indexed | Citus distributed | Result |
+|---|---:|---:|---|
+| Q1 roster (`offering_id = 301`) | 22.563 ms | **4.380 ms** | **5.15× faster**, `Task Count: 1` (one shard) |
+| Q2 failing grades (`grade < 10`) | 32.691 ms | 30.830 ms | effectively parity, `Task Count: 8` (all shards) |
+
+The per-shard pruning query wins because only one of the eight shards is touched. The cross-shard query is at parity: the parallel scan helps, but coordinator and network overhead consume the gain. Against Component C's **tuned** single node (Q1 0.262 ms, Q2 25.088 ms), Citus is slower (16.7× and 1.23×). The honest conclusion is that a 1.8 MB index set is far cheaper than distribution at this data size; Citus would become attractive with a much larger event table or a write-heavy multi-tenant workload. Full method, plans and limitations: `component-c/citus/results.md`.
+
+## 6.6 Limitations of the study
 
 - The dataset is 162,871 events, at the low end of the target. The un-indexed scans are tens of milliseconds rather than hundreds; scaling the volume seed by 10 would make the same plans slower without changing the lesson.
 - Q2 still reads 28,889 failing rows and returns 7,321. A nested-loop plan over the 240 SPRING 2026 sections reached about 9 ms when forced, but it needs a second overlapping partial index; the simpler three-index set was retained and the default planner result is reported.
 - Timings move by a few percent between rebuilds because the volume seed uses `random()`. The plan shapes and the 77.6× / 1.92× story are stable.
-- The optional Citus bonus (PDF pp. 3–5) was not attempted. The brief marks it optional; no distributed numbers are claimed.
+- The Citus bonus is PG 17, not PG 18, and its table has no indexes/triggers/RLS/FKs; it is an isolated comparison, not the production schema. Q2 is reported as parity, not a stable distributed win.
 
 # 7. Reflection
 
 The strongest decision was to make Component A the single source of truth and to treat B as a derived read model. That kept the concurrency, security and audit arguments in one place and made the polyglot choice honest: Neo4j earns its place on traversal, not on being a second copy of the database. The second strong decision was the two-layer concurrency fix. Naming write skew precisely and showing the row lock plus the trigger/CHECK backstop is more defensible than claiming that "the database handles it".
 
-If we did the project again, we would change four things:
+If we did the project again, we would change five things:
 
 1. **Scale the event table further.** 162k rows satisfies the brief, but 500k–1M would make the "before" scans hundreds of milliseconds and the performance story more dramatic. The seed is a one-line multiplier; the harder part is re-capturing the evidence.
 2. **Automate the A → B refresh.** The CSV export + `LOAD CSV` pipeline is explicit and teachable, but a scheduled export or a small script that runs both steps would reduce the risk of demonstrating a stale graph.
 3. **Measure a covering index for Q2.** A partial index on `(offering_id)` plus an index on `course_offering(term, acad_year)` produced a better nested-loop plan in a controlled test. We kept the simpler set, but a follow-up study could compare the two designs on write cost.
 4. **Rehearse the live demo from a clean `down -v`.** The demo is self-checking and the tests pass, but the oral defense is a separate skill; the group should run the exact marker flow end to end and practise answering questions on both engines.
+5. **Keep the Citus result as a measured negative.** The bonus shows that distribution is not free: at 162k rows a 1.8 MB index set beats a two-worker Citus cluster. A much larger event table or a write-heavy multi-tenant workload is the right Citus use case, not this dataset.
 
 The main limitation is the consistency boundary: B is a snapshot and does not carry A's RLS or transactions. That is acceptable for curriculum advising and is stated openly rather than hidden. The report, the seed scripts and the tests are all in the repository; every claim in this document was executed on the standard lab.
 
@@ -303,7 +317,7 @@ The PDF's checklist (PDF pp. 4–5) is reproduced below with the evidence for ea
 | C — three queries measured with EXPLAIN ANALYZE before tuning | **Met** | Q1–Q3 in `component-c/measurements/before.txt` |
 | C — correct indexes incl. GIN, re-measured; before/after reported | **Met** | `indexes.sql`; `after.txt`; table in §6.2 of this report |
 | C — one index trade-off discussed | **Met** | `write_cost.sql`; +4.47 µs/enrolment, 1.8 MB; §6.4 |
-| Bonus — a table distributed with Citus and compared | **Not applicable** | Optional in the PDF; not attempted, no claim made |
+| Bonus — a table distributed with Citus and compared | **Met (bonus)** | `component-c/citus/`; Q1 5.15× faster on Citus, Q2 parity; tuned single-node still faster; §6.5 |
 | Code rebuilds cleanly from `down -v` / `up`, with a README | **Met** | Verified clean rebuild; root `README.md`; self-checking demo |
 | Report covers model, justifications, security and performance numbers | **Met** | this document |
 | Slide deck tells the system's story | **Met** | `slides/Component_A_B_C_Defense.pptx` / `.pdf` (15 slides) |
@@ -341,12 +355,19 @@ docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw \
 # Component C (from the clean, un-tuned database)
 bash component-c/run_study.sh                                         # Linux/macOS/Git Bash
 powershell -ExecutionPolicy Bypass -File component-c\run_study.ps1  # Windows
+
+# Optional Citus bonus (isolated profile; PG17 inside Citus)
+docker compose --profile citus up -d
+bash component-c/citus/run_citus_bonus.sh                              # Linux/macOS/Git Bash
+powershell -ExecutionPolicy Bypass -File component-c\citus\run_citus_bonus.ps1  # Windows
 ```
 
 Neo4j Browser: <http://localhost:7474>, login `neo4j / studentpw`.
-PostgreSQL: `student / student`, database `advdb`, port 5432. The engines
-are the course-lab images (`postgres:18`, `neo4j:5`); no new engine or
-service was added.
+PostgreSQL: `student / student`, database `advdb`, port 5432. The core
+engines are the course-lab images (`postgres:18`, `neo4j:5`); no core engine
+was changed. The optional Citus bonus uses `citusdata/citus:14.2-pg17`
+(PostgreSQL 17 is the version bundled with Citus 14.2), behind the `citus`
+profile.
 
 # Appendix A — repository map
 
@@ -358,6 +379,8 @@ component-b/           load_graph.cypher · queries.cypher · justification.md
                        data/ (CSV snapshot) · export_graph_data.sh
 component-c/           before.sql · indexes.sql · after.sql · write_cost.sql
                        results.md · measurements/ (raw evidence)
+                       citus/ (optional bonus: coordinator + 2 workers,
+                       setup/distribute/query scripts, measured results)
 tests/                 concurrency_test.sh / .ps1 · verify_project.sql
 docs/                  schema-diagram.md (Mermaid ER)
 slides/                Component_A_B_C_Defense.pptx / .pdf
@@ -379,5 +402,7 @@ report/                PROJECT_REPORT.md / .docx / .pdf · er-diagram.png
 **"What do you lose in B?"** Transactions, FK/CHECK enforcement, RLS and a single source of truth. That is exactly why B is an advising read model and A remains the registration system.
 
 **"Why did Q2 only improve 1.9×?"** It returns 7,321 rows from 28,889 failing candidates, so the heap access is inherently large. The partial index reduces the candidate set and buffer traffic. A nested-loop plan with an extra overlapping index was faster in a controlled test, but we kept the simpler index set and report the default planner result honestly.
+
+**"Why did Citus not beat the tuned single node?"** At 162k rows the whole table fits comfortably on one node, and a 1.8 MB index set answers Q1 in 0.26 ms. Citus wins the per-shard pruning case against an un-indexed scan (5.15×), but adds coordinator/network overhead; Q2 was parity. Distribution pays at a larger scale, not here.
 
 **"What would you change?"** Scale the event table to 500k–1M, automate the A→B refresh, and rehearse the live demo from a clean `down -v`.

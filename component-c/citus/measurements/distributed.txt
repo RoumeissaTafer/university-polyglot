@@ -1,0 +1,116 @@
+Pager usage is off.
+Timing is on.
+
+=== Citus 14.2 / PostgreSQL 17 — Q1 roster (offering 301) ==============
+ count 
+-------
+   294
+(1 row)
+
+Time: 30.642 ms
+ count 
+-------
+   294
+(1 row)
+
+Time: 4.365 ms
+ count 
+-------
+   294
+(1 row)
+
+Time: 4.380 ms
+ count 
+-------
+   294
+(1 row)
+
+Time: 4.266 ms
+ count 
+-------
+   294
+(1 row)
+
+Time: 6.635 ms
+
+=== Citus 14.2 / PostgreSQL 17 — Q2 failing grades =====================
+ count 
+-------
+ 28889
+(1 row)
+
+Time: 45.118 ms
+ count 
+-------
+ 28889
+(1 row)
+
+Time: 30.830 ms
+ count 
+-------
+ 28889
+(1 row)
+
+Time: 23.866 ms
+ count 
+-------
+ 28889
+(1 row)
+
+Time: 22.470 ms
+ count 
+-------
+ 28889
+(1 row)
+
+Time: 34.572 ms
+
+--- Q1 plan (Task Count should be 1) ----------------------------------
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Custom Scan (Citus Adaptive)  (cost=0.00..0.00 rows=0 width=0) (actual time=10.392..10.395 rows=1 loops=1)
+   Task Count: 1
+   Tuple data received from nodes: 8 bytes
+   Tasks Shown: All
+   ->  Task
+         Tuple data received from node: 8 bytes
+         Node: host=citus-worker-1 port=5432 dbname=advdb
+         ->  Aggregate  (cost=484.84..484.85 rows=1 width=8) (actual time=6.133..6.135 rows=1 loops=1)
+               Buffers: shared hit=208
+               ->  Seq Scan on enrolment_102016 enrolment  (cost=0.00..484.69 rows=62 width=0) (actual time=1.980..6.058 rows=294 loops=1)
+                     Filter: ((offering_id = 301) AND (status = 'ENROLLED'::text))
+                     Rows Removed by Filter: 18152
+                     Buffers: shared hit=208
+             Planning Time: 0.113 ms
+             Execution Time: 6.188 ms
+ Planning Time: 0.149 ms
+ Execution Time: 10.419 ms
+(17 rows)
+
+Time: 11.764 ms
+--- Q2 plan (Task Count should be 8) ----------------------------------
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=250.00..250.02 rows=1 width=8) (actual time=43.686..43.688 rows=1 loops=1)
+   ->  Custom Scan (Citus Adaptive)  (cost=0.00..0.00 rows=100000 width=8) (actual time=43.669..43.672 rows=8 loops=1)
+         Task Count: 8
+         Tuple data received from nodes: 64 bytes
+         Tasks Shown: One of 8
+         ->  Task
+               Tuple data received from node: 8 bytes
+               Node: host=citus-worker-1 port=5432 dbname=advdb
+               ->  Aggregate  (cost=465.35..465.36 rows=1 width=8) (actual time=8.891..8.893 rows=1 loops=1)
+                     Buffers: shared hit=208
+                     ->  Seq Scan on enrolment_102022 enrolment  (cost=0.00..456.71 rows=3456 width=0) (actual time=0.017..8.330 rows=3455 loops=1)
+                           Filter: (grade < '10'::numeric)
+                           Rows Removed by Filter: 16442
+                           Buffers: shared hit=208
+                   Planning Time: 0.075 ms
+                   Execution Time: 8.924 ms
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.404 ms
+ Execution Time: 43.719 ms
+(20 rows)
+
+Time: 46.497 ms

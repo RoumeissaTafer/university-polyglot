@@ -303,13 +303,19 @@ def main():
     replace_on_slide(conclusion,
                      "Written report and final end-to-end defense rehearsal",
                      "Written report complete; final end-to-end defense rehearsal remains")
+    replace_on_slide(conclusion,
+                     "Optional: Citus distribution bonus",
+                     "Citus bonus: pruning win; tuned single-node still wins")
     conclusion.notes_slide.notes_text_frame.text = (
         "Close on judgement, not tool count. The strongest decisions are the "
         "concurrency-safe operation, the engine-enforced security model, the native "
         "graph model backed by cross-engine checks, and the measured C trade-off. "
-        "Be honest about limitations: B is eventually consistent, and the GIN index "
-        "is not chosen at the current catalogue size. The report is complete; the "
-        "remaining work is the live rehearsal."
+        "The optional Citus bonus is measured too: per-shard pruning beat an "
+        "un-indexed single-node scan (5.15x), but cross-shard work was only parity "
+        "and the tuned single node remained faster. Be honest about limitations: B "
+        "is eventually consistent, Citus uses PG17 in an isolated profile, and the "
+        "GIN index is not chosen at the current catalogue size. The report is "
+        "complete; the remaining work is the live rehearsal."
     )
 
     # ---------------------------------------------- footers on every slide

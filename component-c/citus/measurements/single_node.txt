@@ -1,0 +1,104 @@
+Pager usage is off.
+SET
+SET
+SET
+Timing is on.
+
+=== Single-node PostgreSQL 18 — Q1 roster (offering 301) ===============
+ count 
+-------
+   294
+(1 row)
+
+Time: 28.009 ms
+ count 
+-------
+   294
+(1 row)
+
+Time: 19.997 ms
+ count 
+-------
+   294
+(1 row)
+
+Time: 22.563 ms
+ count 
+-------
+   294
+(1 row)
+
+Time: 23.482 ms
+ count 
+-------
+   294
+(1 row)
+
+Time: 15.268 ms
+
+=== Single-node PostgreSQL 18 — Q2 failing grades ======================
+ count 
+-------
+ 28889
+(1 row)
+
+Time: 25.993 ms
+ count 
+-------
+ 28889
+(1 row)
+
+Time: 25.283 ms
+ count 
+-------
+ 28889
+(1 row)
+
+Time: 32.691 ms
+ count 
+-------
+ 28889
+(1 row)
+
+Time: 40.416 ms
+ count 
+-------
+ 28889
+(1 row)
+
+Time: 33.099 ms
+
+--- Q1 plan (forced sequential scan) ----------------------------------
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3746.68..3746.69 rows=1 width=8) (actual time=20.163..20.165 rows=1.00 loops=1)
+   Buffers: shared hit=1587
+   ->  Seq Scan on enrolment  (cost=0.00..3746.55 rows=53 width=0) (actual time=4.873..20.122 rows=294.00 loops=1)
+         Filter: ((offering_id = 301) AND (status = 'ENROLLED'::text))
+         Rows Removed by Filter: 162577
+         Buffers: shared hit=1587
+ Planning Time: 0.121 ms
+ Execution Time: 20.211 ms
+(8 rows)
+
+Time: 21.392 ms
+--- Q2 plan (forced sequential scan) ----------------------------------
+                                                       QUERY PLAN                                                       
+------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3451.53..3451.55 rows=1 width=8) (actual time=41.079..41.080 rows=1.00 loops=1)
+   Buffers: shared hit=1587
+   ->  Seq Scan on enrolment  (cost=0.00..3386.62 rows=25964 width=0) (actual time=0.037..37.795 rows=28889.00 loops=1)
+         Filter: (grade < '10'::numeric)
+         Rows Removed by Filter: 133982
+         Buffers: shared hit=1587
+ Planning Time: 0.219 ms
+ Execution Time: 41.108 ms
+(8 rows)
+
+Time: 41.979 ms
+RESET
+Time: 0.352 ms
+RESET
+Time: 0.286 ms
+RESET
+Time: 0.304 ms

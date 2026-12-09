@@ -83,6 +83,81 @@ services:
       - ./component-b:/component-b:ro
     restart: unless-stopped
 
+  # --------------------------------------------------------------------------
+  # Optional Citus bonus (PDF pp. 3-5) — a separate, profiled cluster.
+  # Citus 14.2 bundles PostgreSQL 17, not 18; this profile is additive and is
+  # never started by the default marker flow. Start with:
+  #   docker compose --profile citus up -d
+  # The coordinator is on host port 5433 (PostgreSQL stays on 5432).
+  # --------------------------------------------------------------------------
+  citus:
+    image: citusdata/citus:14.2-pg17
+    profiles: ["citus"]
+    container_name: univ-citus
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: student
+      POSTGRES_DB: advdb
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5433:5432"
+    volumes:
+      - citusdata:/var/lib/postgresql/data
+      - ./component-c/citus:/citus-bonus:ro
+    depends_on:
+      citus-worker-1:
+        condition: service_healthy
+      citus-worker-2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d advdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  citus-worker-1:
+    image: citusdata/citus:14.2-pg17
+    profiles: ["citus"]
+    container_name: univ-citus-worker-1
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: student
+      POSTGRES_DB: advdb
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - citusworker1:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d advdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  citus-worker-2:
+    image: citusdata/citus:14.2-pg17
+    profiles: ["citus"]
+    container_name: univ-citus-worker-2
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: student
+      POSTGRES_DB: advdb
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - citusworker2:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d advdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
 volumes:
   pgdata:
   neo4jdata:
+  citusdata:
+  citusworker1:
+  citusworker2:

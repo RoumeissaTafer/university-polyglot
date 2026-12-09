@@ -74,6 +74,19 @@ two B-trees and the GIN index, measures the write trade-off, and writes the
 raw output to `component-c/measurements/`. The summary is
 `component-c/results.md`.
 
+Optional Citus bonus (isolated profile; PostgreSQL 17 inside Citus, not the
+core PG18):
+
+```bash
+docker compose --profile citus up -d
+bash component-c/citus/run_citus_bonus.sh                              # Linux/macOS/Git Bash
+powershell -ExecutionPolicy Bypass -File component-c\citus\run_citus_bonus.ps1   # Windows
+```
+
+It distributes the real 162,871-row `univ.enrolment` table by `offering_id`
+across 2 workers / 8 shards and compares Q1 (pruning) and Q2 (cross-shard)
+with the single-node baseline. Summary: `component-c/citus/results.md`.
+
 > To wipe **both** databases, use `docker compose --profile graph down -v`.
 > A plain `docker compose down -v` only stops the default (PostgreSQL)
 > service; profiled services such as Neo4j must be named in the profile.
@@ -119,7 +132,10 @@ university-polyglot/
 │   ├── after.sql               tuned captures + forced-GIN proof
 │   ├── write_cost.sql          5× 5,000-row insert benchmark (median)
 │   ├── run_study.sh / .ps1     one-command runners
-│   └── measurements/           raw psql evidence from the verified run
+│   ├── measurements/           raw psql evidence from the verified run
+│   └── citus/                  OPTIONAL bonus: coordinator + 2 workers,
+│                               setup/distribute/query scripts, measured
+│                               single-node vs distributed results
 ├── tests/
 │   ├── concurrency_test.sh    two parallel sessions → exactly one seat
 │   ├── concurrency_test.ps1    Windows PowerShell twin
@@ -132,7 +148,7 @@ university-polyglot/
 ├── report/
 │   ├── PROJECT_REPORT.md       written report source (8–15 pages)
 │   ├── PROJECT_REPORT.docx     Word deliverable
-│   ├── PROJECT_REPORT.pdf      PDF hand-in copy (13 pages)
+│   ├── PROJECT_REPORT.pdf      PDF hand-in copy (14 pages)
 │   └── er-diagram.png          schema figure
 └── slides/
     ├── Component_A_B_C_Defense.pptx  15-slide oral-defense deck (A+B+C)
@@ -158,7 +174,9 @@ After a clean `down -v && up -d` (numbers move a little each rebuild —
 
 Exactly the images the standard `advdb-lab` uses — no new tools, no changed
 engine versions: **postgres:18** (user `student`, db `advdb`), **neo4j:5**
-(`neo4j/studentpw`).
+(`neo4j/studentpw`). The optional Citus bonus uses `citusdata/citus:14.2-pg17`
+(PostgreSQL 17 is the version bundled with Citus 14.2); it is behind the
+`citus` profile and does not change the core PostgreSQL 18 service.
 
 ## Where the documentation lives
 
@@ -175,7 +193,12 @@ engine versions: **postgres:18** (user `student`, db `advdb`), **neo4j:5**
   mapping, method, files and commands. **`component-c/results.md`** is the
   measured deliverable (before/after plans and timings, GIN discussion,
   write-cost trade-off); raw psql output is in `component-c/measurements/`.
-- **`report/PROJECT_REPORT.pdf`** — the written report (13 pages), also as
+- **`component-c/citus/README.md`** — the optional Citus bonus: architecture,
+  commands, PG17 caveat and measured single-node vs distributed comparison;
+  **`component-c/citus/results.md`** has the numbers and the honest
+  conclusion (pruning wins vs un-indexed, tuned single-node still wins at
+  162k rows).
+- **`report/PROJECT_REPORT.pdf`** — the written report (14 pages), also as
   `.docx` and Markdown source. It covers the domain, ER diagram, design
   justifications, transaction safety, security, the C before/after numbers
   and the requirements checklist.
