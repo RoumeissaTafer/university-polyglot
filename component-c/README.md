@@ -1,130 +1,136 @@
-# Component C — performance & tuning study (HANDOFF — to be built)
+# Component C — performance & tuning study
 
-> **Status: scaffold only.** The data volume is already loaded by Component A
-> (file `08_seed_volume.sql` runs on every clean rebuild); this file tells
-> the tuner exactly what state they inherit and what to measure.
+> **Status: complete and measured** on PostgreSQL 18.6 / the standard Docker
+> lab. `results.md` contains the before/after table, the plans and the
+> write-cost trade-off. Raw psql evidence is in `measurements/`.
 
-## What the brief requires (Component C, from the capstone PDF)
+Component C tunes the same PostgreSQL database built by Component A. It does
+**not** change the schema, business logic, security model or data model; it
+measures the un-tuned database, adds indexes outside the rebuild path, and
+re-measures the identical workload.
 
-- Load a realistic volume into the main tables — **done, see below**.
-- Pick **three representative queries**; capture `EXPLAIN (ANALYZE, BUFFERS)`
-  plans **before** tuning.
-- Add the right indexes (B-tree, **plus a GIN index** for an array or JSONB
-  column), re-measure, and report **before/after plans and timings** in a
-  small table.
-- Discuss **one trade-off** your indexes introduce (write cost, storage).
-- Optional bonus: distribute a hot table with Citus and compare.
+---
 
-## What you inherit (already in place)
+## 1. What the brief requires, and where it is met
 
-After `docker compose down -v && docker compose up -d`:
+| Brief requirement (Component C, PDF pp. 2, 4–5) | Where it is met |
+|---|---|
+| Load a realistic volume into the main PostgreSQL tables (main event table ~100k–1M rows) | Component A's `08_seed_volume.sql` produces **162,871 enrolments** on the verified build; table counts are printed by `before.sql` |
+| Pick three representative queries | Q1 section roster, Q2 failing grades in SPRING 2026, Q3 catalogue tag search (`before.sql`) |
+| Capture `EXPLAIN (ANALYZE, BUFFERS)` before tuning | `before.sql` → `measurements/before.txt` |
+| Add the right indexes, including a GIN index for an array/JSONB column | `indexes.sql`: composite B-tree, partial B-tree, **GIN on `course.tags`** |
+| Re-measure and report before/after plans and timings in a small table | `after.sql` → `measurements/after.txt`; table in `results.md` §2 |
+| Discuss one index trade-off (write cost, storage) | `write_cost.sql` (median of five 5,000-row batches) and `results.md` §5: +4.47 µs/enrolment, 1.8 MB |
+| Optional: Citus distribution | **not attempted** — explicitly optional in the brief; no Citus service was added |
 
-| Table            | ~Rows    | Notes                                        |
-|------------------|----------|----------------------------------------------|
-| `univ.enrolment` | ~165,000 | **the main event table** — tune this one    |
-| `univ.course_offering` | ~1,212 | sections 3+ generated, 1-2 hand             |
-| `univ.student`   | ~5,047   | 12 hand + 35 demo-fillers + 5,000 generated |
-| `univ.course`    | 120      | 15 hand + 105 generated                     |
-| `univ.prerequisite` | ~118  | hand DAG + generated per-dept ladders       |
+---
 
-Verify with:
+## 2. Design decisions
+
+1. **The un-tuned state is real.** `indexes.sql` is deliberately **not**
+   mounted under `/docker-entrypoint-initdb.d`. A clean
+   `docker compose down -v && up -d` rebuilds the database with only
+   constraint-driven indexes. That is the state the marker should measure.
+   The Compose file mounts this directory at `/component-c-pg` only so
+   `psql -f` can read the scripts.
+2. **The data volume is inherited from A.** There is no second, unrelated
+   seed. Component C measures the real `univ.enrolment` table produced by
+   Component A's `generate_series` seed. If the volume is changed, the
+   before/after numbers in `results.md` must be re-captured.
+3. **Three indexes, one per workload.** The Q1 roster gets
+   `(offering_id, status)`; Q2 gets a partial `(grade) WHERE grade < 10`;
+   Q3 gets GIN on `tags`. No index is added "just in case".
+4. **Honest GIN reporting.** The catalogue is only 120 rows, so the planner
+   correctly prefers a sequential scan even after GIN exists. `after.sql`
+   records the default plan and a forced GIN plan; `results.md` explains
+   both instead of claiming a speed-up that did not happen.
+5. **Write cost is measured, not asserted.** The benchmark disables all
+   triggers in-transaction so the delta is attributable to index
+   maintenance, and uses five runs + median to avoid cache noise. Batches
+   are rolled back.
+
+---
+
+## 3. Files
+
+| File | Purpose |
+|---|---|
+| `before.sql` | table counts, index-absence check, Q1–Q3 twice each (warm-up + measured) |
+| `indexes.sql` | the three indexes + `ANALYZE`; safe to re-run (`IF NOT EXISTS`) |
+| `after.sql` | same workload after tuning, plus index sizes and the forced-GIN proof |
+| `write_cost.sql` | five 5,000-row insert batches, all triggers off, rolled back; median reported |
+| `run_study.sh` | one-command runner for Linux / macOS / Git Bash; refuses an already-tuned DB |
+| `run_study.ps1` | Windows twin |
+| `results.md` | **the deliverable table**: before/after plans, timings, GIN discussion, trade-off |
+| `measurements/` | raw psql output from the verified clean run |
+
+---
+
+## 4. Results at a glance
+
+Verified clean build: **162,871 enrolments**, 1,212 sections, 5,047
+students, 120 courses.
+
+| Query | Before | After | Result |
+|---|---:|---:|---|
+| Q1 roster | 20.337 ms, Seq Scan | 0.262 ms, Index Scan | **77.6× faster** |
+| Q2 failing grades | 48.161 ms, Seq Scan | 25.088 ms, Bitmap Heap Scan | **1.92× faster** |
+| Q3 tags | 0.166 ms, Seq Scan | 0.071 ms, still Seq Scan; forced GIN 0.084 ms | no measurable change at 120 rows |
+
+Write cost: median **51.879 ms → 74.241 ms** per 5,000 inserts
+(**+4.47 µs/enrolment**, about +43 % on the isolated batch). Storage:
+**1.8 MB** for the three indexes. Full argument in `results.md`.
+
+---
+
+## 5. How to run
+
+The study needs the un-tuned database. Do a clean rebuild first:
 
 ```bash
-docker compose exec postgres psql -U student -d advdb -c \
-  "SELECT relname, n_live_tup FROM pg_stat_user_tables WHERE schemaname='univ' ORDER BY n_live_tup DESC"
+docker compose --profile graph down -v
+docker compose up -d postgres
+docker compose logs -f postgres        # wait for "Demo finished"
 ```
 
-## Deliberate design decisions that make your "before" honest
+Then either:
 
-1. **No secondary indexes exist on `univ.enrolment`** — only the PRIMARY KEY
-   on `enrolment_id` and the UNIQUE `(student_id, offering_id)` constraint.
-   File `01_schema.sql` ends with a comment saying exactly this. **Do not
-   "fix" it in the schema**: your before/after is the whole point.
-   - Note the UNIQUE `(student_id, offering_id)` btree **does** serve
-     `student_id`-leading lookups (leftmost prefix) — pick queries whose
-     predicates do *not* start with `student_id` if you want a dramatic
-     before, or acknowledge it explicitly.
-2. `ANALYZE` is run right after the bulk load — plans you capture are
-   stable, not the product of stale statistics.
-3. The seat-counter trigger is re-enabled after the bulk load, so any
-   INSERT/DELETE you run in your write-cost experiment pays the real
-   trigger cost — which is exactly what your trade-off discussion should
-   measure.
+```bash
+# Linux / macOS / Git Bash
+bash component-c/run_study.sh
 
-## Three candidate queries (all realistic, all currently slow)
-
-```sql
--- Q1: section roster lookup (filter does NOT lead with student_id)
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT e.enrolment_id, e.student_id, e.status, e.grade
-FROM univ.enrolment e
-WHERE e.offering_id = 999        -- pick a real offering_id
-  AND e.status = 'ENROLLED';
-
--- Q2: every failing grade in the most recent COMPLETED term, per section
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT o.course_code, e.grade, e.student_id
-FROM univ.enrolment e
-JOIN univ.course_offering o ON o.offering_id = e.offering_id
-WHERE e.grade < 10
-  AND o.term = 'SPRING' AND o.acad_year = 2026;   -- past term: grades exist
-
--- Q3: courses by catalogue tags (the GIN one — array column)
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT course_code, title, tags
-FROM univ.course
-WHERE tags @> ARRAY['databases'];
+# Windows PowerShell
+powershell -ExecutionPolicy Bypass -File component-c\run_study.ps1
 ```
 
-Matching index fixes to try:
+or manually:
 
-```sql
--- after Q1's before-capture:
-CREATE INDEX ... ON univ.enrolment (offering_id, status);
-
--- after Q2's before-capture:
-CREATE INDEX ... ON univ.enrolment (grade);          -- or partial: WHERE grade < 10
-
--- after Q3's before-capture (the required GIN):
-CREATE INDEX ... ON univ.course USING GIN (tags);
+```bash
+docker compose exec -T postgres psql -U student -d advdb -f /component-c-pg/before.sql
+docker compose exec -T postgres psql -U student -d advdb -f /component-c-pg/write_cost.sql
+docker compose exec -T postgres psql -U student -d advdb -f /component-c-pg/indexes.sql
+docker compose exec -T postgres psql -U student -d advdb -f /component-c-pg/after.sql
+docker compose exec -T postgres psql -U student -d advdb -f /component-c-pg/write_cost.sql
 ```
 
-Capture plans with `EXPLAIN (ANALYZE, BUFFERS)` into `before.md` /
-`after.md`; time with `\timing on` (run each query 2-3 times, keep the
-second run — the first pays I/O warming).
+The runner refuses to start if an `idx_%` index already exists, because a
+second "before" would silently be an "after".
 
-## Write-cost trade-off experiment (the required discussion)
+After measuring, the database stays tuned. To return to the marker's
+un-tuned state, `docker compose down -v && docker compose up -d`.
 
-```sql
-\timing on
-INSERT INTO univ.enrolment (student_id, offering_id)
-VALUES ( /* a real student_id */, /* a real offering_id */ );  -- x100 loop
-```
-Compare with/without your new indexes: each enrolment now maintains
-`offering_id` + `status` btree entries (+GIN is on `course`, which INSERTs
-don't touch — say so). Report delta per insert, plus `pg_relation_size` of
-each new index (`SELECT pg_size_pretty(pg_relation_size('univ.<idx>'))`).
+---
 
-## File layout to create here
+## 6. Limitations
 
-```
-component-c/
-  README.md        <- this file
-  study.sql        <- the 3 queries + EXPLAIN captures (annotated)
-  indexes.sql      <- the indexes you add (kept OUT of the initdb path on
-                      purpose: a fresh rebuild must stay index-free until
-                      the study has run, or the "before" is gone)
-  results.md      <- the before/after table + trade-off discussion
-```
-
-**Important:** do not mount `component-c/` into `/docker-entrypoint-initdb.d`
-and do not add these indexes to `01_schema.sql` — a marker's clean rebuild
-must still produce the un-tuned "before" state.
-
-## Optional Citus bonus
-
-The brief allows starting the lab's Citus profile (see the course lab
-compose). If you attempt it: distribute `univ.enrolment` by `student_id`,
-re-run Q1/Q2, and compare plan + timing single-node vs distributed — expect
-the paper's classic result: cross-shard scans pay network overhead while
-per-shard pruning queries win. Keep the numbers honest either way.
+- Timings move a few percent between rebuilds because `08_seed_volume.sql`
+  uses `random()`. The plan shapes and the 77×/1.9× story are stable.
+- Q2 returns 7,321 rows from 28,889 failing candidates; an alternative
+  nested-loop plan with a second overlapping partial index reached ~9 ms
+  in a controlled test, but it was not retained (simpler three-index set).
+  The default planner result is reported, not the forced one.
+- The main event table is 162,871 rows, at the lower end of the brief's
+  range. It is large enough for a visible un-indexed scan, but absolute
+  times are tens of milliseconds, not hundreds.
+- Citus is optional and was not attempted. No distributed numbers are
+  claimed.

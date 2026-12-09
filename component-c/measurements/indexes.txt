@@ -1,0 +1,18 @@
+CREATE INDEX
+COMMENT
+CREATE INDEX
+COMMENT
+CREATE INDEX
+COMMENT
+ANALYZE
+ANALYZE
+
+Indexes created:
+           indexname           |  size   
+-------------------------------+---------
+ idx_course_tags_gin           | 16 kB
+ idx_enrolment_failed_grade    | 648 kB
+ idx_enrolment_offering_status | 1176 kB
+(3 rows)
+
+Now run after.sql to capture the tuned plans and timings.

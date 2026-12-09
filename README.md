@@ -5,13 +5,14 @@
 One domain — *university records: students, programs, enrolments, grades* —
 implemented on a **PostgreSQL object-relational core** (Component A,
 complete), extended with a **Neo4j prerequisite graph** (Component B,
-complete) and a **performance & tuning study** (Component C, scaffolded).
+complete) and a **performance & tuning study** (Component C, complete and
+measured).
 
 | Group member | Component | Status |
 |--------------|-----------|--------|
 | _your name_  | A — PostgreSQL OR core | **complete, tested** |
 | _friend_     | B — Neo4j prerequisite graph | **complete, tested** (see `component-b/README.md`) |
-| _friend_     | C — tuning study | handoff ready (see `component-c/README.md`) |
+| _friend_     | C — tuning study | **complete, measured** (see `component-c/results.md`) |
 
 ---
 
@@ -24,7 +25,7 @@ docker compose logs -f postgres   # watch the whole build, then the 09 demo
 ```
 
 First boot takes roughly a minute (schema → logic → security → reference
-seed → ~166,000 generated enrolments → guided demo). When the log shows
+seed → ~163,000 generated enrolments → guided demo). When the log shows
 `Demo finished`, everything has already **verified itself** — every
 "must fail" case in the demo aborts the rebuild if the engine does not
 refuse it.
@@ -56,6 +57,23 @@ docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw \
     -f /component-b/queries.cypher
 ```
 
+Run the Component C study on the **clean, un-tuned** database (it must be
+run before any `component-c/indexes.sql`; a fresh `down -v && up -d` gives
+that state):
+
+```bash
+# Linux / macOS / Git Bash
+bash component-c/run_study.sh
+
+# Windows
+powershell -ExecutionPolicy Bypass -File component-c\run_study.ps1
+```
+
+The runner captures `EXPLAIN (ANALYZE, BUFFERS)` before/after, creates the
+two B-trees and the GIN index, measures the write trade-off, and writes the
+raw output to `component-c/measurements/`. The summary is
+`component-c/results.md`.
+
 > To wipe **both** databases, use `docker compose --profile graph down -v`.
 > A plain `docker compose down -v` only stops the default (PostgreSQL)
 > service; profiled services such as Neo4j must be named in the profile.
@@ -70,6 +88,7 @@ docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw \
 ```
 university-polyglot/
 ├── docker-compose.yml          postgres:18 (+ neo4j:5 behind a profile) — mirrors advdb-lab
+├── IMPLEMENTATION_REPORT.md    audit, requirement checklist, file list, test evidence
 ├── component-a/                ← COMPLETE — the PostgreSQL OR core
 │   ├── README.md               full design document: every choice and why
 │   ├── DEFENSE_NOTES.md        oral-defense Q&A prep
@@ -82,7 +101,7 @@ university-polyglot/
 │       ├── 05_views.sql        view + security_invoker view + materialized view
 │       ├── 06_security.sql     3 roles, GRANT/REVOKE, RLS on student & enrolment
 │       ├── 07_seed_reference.sql   hand-written, readable reference rows
-│       ├── 08_seed_volume.sql   generate_series volume (~166k enrolments)
+│       ├── 08_seed_volume.sql   generate_series volume (~163k enrolments)
 │       └── 09_demo.sql          self-checking guided demo (rolls back)
 ├── component-b/                ← COMPLETE — the Neo4j prerequisite graph
 │   ├── README.md               design doc: model, data, queries, defense Q&A
@@ -92,16 +111,33 @@ university-polyglot/
 │   ├── data/                   snapshot exported from Component A
 │   ├── export_graph_data.sh    regenerate that snapshot from PostgreSQL
 │   └── export_prereq_graph.sql data bridge helper (from the original handoff)
-├── component-c/                ← HANDOFF for the tuning study
-│   └── README.md               inherited volume, candidate queries, GIN target
+├── component-c/                ← COMPLETE — the performance & tuning study
+│   ├── README.md               design doc + requirements mapping + commands
+│   ├── results.md              before/after table, plans, trade-off
+│   ├── before.sql              un-tuned captures (Q1–Q3, warm-up + measured)
+│   ├── indexes.sql             2 B-trees + the required GIN index
+│   ├── after.sql               tuned captures + forced-GIN proof
+│   ├── write_cost.sql          5× 5,000-row insert benchmark (median)
+│   ├── run_study.sh / .ps1     one-command runners
+│   └── measurements/           raw psql evidence from the verified run
 ├── tests/
 │   ├── concurrency_test.sh    two parallel sessions → exactly one seat
-│   └── concurrency_test.ps1    Windows PowerShell twin
-└── docs/
-    ├── schema-diagram.md       ER + graph-model docs (GitHub renders the Mermaid)
-    └── er/                     rendered ER diagram & Neo4j model (PNG + SVG,
-                                with editable .mmd sources and regeneration
-                                commands) — paste these into the report
+│   ├── concurrency_test.ps1    Windows PowerShell twin
+│   └── verify_project.sql      compact object/constraint/RLS evidence sheet
+├── docs/
+│   ├── schema-diagram.md       ER + graph-model docs (GitHub renders the Mermaid)
+│   └── er/                     rendered ER diagram & Neo4j model (PNG + SVG,
+│                               with editable .mmd sources and regeneration
+│                               commands) — paste these into the report
+├── report/
+│   ├── PROJECT_REPORT.md       written report source (8–15 pages)
+│   ├── PROJECT_REPORT.docx     Word deliverable
+│   ├── PROJECT_REPORT.pdf      PDF hand-in copy (13 pages)
+│   └── er-diagram.png          schema figure
+└── slides/
+    ├── Component_A_B_C_Defense.pptx  15-slide oral-defense deck (A+B+C)
+    ├── Component_A_B_C_Defense.pdf   PDF export for submission/reading
+    └── Component_A_B_C_Defense.md    slide text + speaker notes
 ```
 
 ## What the seeded database contains
@@ -111,7 +147,7 @@ After a clean `down -v && up -d` (numbers move a little each rebuild —
 
 | Table | ~Rows | Role in the design |
 |-------|-------|--------------------|
-| `univ.enrolment` | **~166,000** | main event table (Component C tunes this) |
+| `univ.enrolment` | **~163,000** | main event table (Component C tunes this) |
 | `univ.course_offering` | ~1,212 | sections: 1–2 hand, 3+ generated |
 | `univ.student` | ~5,047 | 12 hand + 35 demo-fillers + 5,000 generated |
 | `univ.instructor` | 205 | 5 hand + 200 generated |
@@ -135,5 +171,15 @@ engine versions: **postgres:18** (user `student`, db `advdb`), **neo4j:5**
   graph model, data provenance, the seven queries with their results, the
   consistency boundary, and defense Q&A); **`component-b/justification.md`**
   is the required half-page argument.
-- **`component-c/README.md`** — handoff brief so the tuner can start
-  without reading Component A's code first.
+- **`component-c/README.md`** — the Component C design document: requirements
+  mapping, method, files and commands. **`component-c/results.md`** is the
+  measured deliverable (before/after plans and timings, GIN discussion,
+  write-cost trade-off); raw psql output is in `component-c/measurements/`.
+- **`report/PROJECT_REPORT.pdf`** — the written report (13 pages), also as
+  `.docx` and Markdown source. It covers the domain, ER diagram, design
+  justifications, transaction safety, security, the C before/after numbers
+  and the requirements checklist.
+- **`slides/Component_A_B_C_Defense.pptx`** — the 15-slide oral-defense deck
+  for Components A, B and C (also exported as **`.pdf`**);
+  **`slides/Component_A_B_C_Defense.md`** is the editable slide text and
+  rehearsal script.

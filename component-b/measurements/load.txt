@@ -1,0 +1,2 @@
+departments, programs, courses, students, requiresEdges, passedEdges, failedEdges, enrolledEdges
+6, 6, 120, 2047, 112, 38067, 11306, 12962

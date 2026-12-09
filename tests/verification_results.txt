@@ -1,0 +1,143 @@
+﻿Pager usage is off.
+
+=== 1. Object counts (PDF p. 2 checklist) ==============================
+ tables_in_univ 
+----------------
+             10
+(1 row)
+
+ user_functions 
+----------------
+              5
+(1 row)
+
+ user_procedures 
+-----------------
+               4
+(1 row)
+
+ user_triggers 
+---------------
+             3
+(1 row)
+
+Expected: 10 tables / 5 functions / 4 procedures / 3 triggers
+
+=== 2. Object-relational features =====================================
+ composite_type 
+----------------
+ full_address
+(1 row)
+
+    table_name     | column_name  | data_type 
+-------------------+--------------+-----------
+ course            | tags         | ARRAY
+ instructor        | office_hours | ARRAY
+ v_section_summary | office_hours | ARRAY
+(3 rows)
+
+ parent |   child    
+--------+------------
+ person | instructor
+ person | student
+(2 rows)
+
+
+=== 3. Constraints and views =========================================
+ contype | n  
+---------+----
+ c       | 40
+ f       | 10
+ n       | 53
+ p       | 10
+ u       |  8
+(5 rows)
+
+    table_name     | table_type 
+-------------------+------------
+ v_my_enrolments   | VIEW
+ v_section_summary | VIEW
+(2 rows)
+
+   matviewname   
+-----------------
+ mv_course_stats
+(1 row)
+
+
+=== 4. Security model ================================================
+  rolname   | rolbypassrls 
+------------+--------------
+ app_read   | f
+ app_write  | f
+ univ_admin | t
+(3 rows)
+
+ tablename | rls_enabled 
+-----------+-------------
+ enrolment | t
+ student   | t
+(2 rows)
+
+ tablename |      policyname       
+-----------+-----------------------
+ enrolment | pol_enrolment_backend
+ enrolment | pol_enrolment_self
+ student   | pol_student_backend
+ student   | pol_student_self
+(4 rows)
+
+
+--- RLS in action: no context -> 0 rows; student 6 -> own rows only ---
+SET
+ enrolment_rows_without_context 
+--------------------------------
+                              0
+(1 row)
+
+SET
+ enrolment_rows_for_student_6 
+------------------------------
+                            6
+(1 row)
+
+RESET
+RESET
+
+=== 5. Volume and integrity ==========================================
+   table_name    | count  
+-----------------+--------
+ course          |    120
+ course_offering |   1212
+ enrolment       | 162871
+ prerequisite    |    112
+ student         |   5047
+(5 rows)
+
+ seat_invariant_violations 
+---------------------------
+                         0
+(1 row)
+
+ grade_audit_rows 
+------------------
+                0
+(1 row)
+
+ materialized_course_rows 
+--------------------------
+                      120
+(1 row)
+
+
+=== 6. Component-C baseline ==========================================
+           indexname           
+-------------------------------
+ idx_course_tags_gin
+ idx_enrolment_failed_grade
+ idx_enrolment_offering_status
+(3 rows)
+
+(empty on a clean rebuild; three indexes after component-c/indexes.sql)
+
+Verification sheet complete.

@@ -44,6 +44,12 @@ services:
       # name order: schema, functions, triggers, procedures, views, security,
       # reference seed, volume seed, demo (the demo rolls itself back).
       - ./component-a/sql:/docker-entrypoint-initdb.d:ro
+      # Component C's study scripts are mounted read-only for psql -f, but
+      # deliberately NOT under /docker-entrypoint-initdb.d: a clean rebuild
+      # must produce the un-tuned "before" state (see component-c/README.md).
+      - ./component-c:/component-c-pg:ro
+      # Acceptance/verification SQL is mounted read-only for psql -f.
+      - ./tests:/tests:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U student -d advdb"]
       interval: 10s

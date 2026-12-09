@@ -26,7 +26,7 @@ A shorter "how do I run this" guide is in the repository root `README.md`.
 | ≥ 1 materialized view | `mv_course_stats` + `proc_refresh_course_stats()` (CONCURRENTLY) | demo §5 |
 | ≥ 3 roles, GRANT/REVOKE | `univ_admin` (BYPASSRLS), `app_write`, `app_read` — all NOLOGIN | `06_security.sql`, demo §6 |
 | row-level security on ≥ 1 table | RLS on **both** personal tables: `student`, `enrolment`; 4 policies | demo §6: default-deny → context |
-| realistic data volume | `08_seed_volume.sql` — **~166,000 enrolments**, `generate_series` | counts below |
+| realistic data volume | `08_seed_volume.sql` — **~163,000 enrolments**, `generate_series` | counts below |
 
 Verified end-to-end: a clean `docker compose down -v && docker compose up -d`
 rebuilds everything and the built-in demo **self-checks** every rule (a rule
@@ -36,7 +36,7 @@ pattern in `09_demo.sql`).
 Measured after the last clean rebuild:
 
 ```
-enrolment       ~166,000 rows (~23 MB)   32,884 ENROLLED / 103,678 COMPLETED / 29,540 FAILED
+enrolment       162,871 rows (~12 MB heap) 32,718 ENROLLED / 101,264 COMPLETED / 28,889 FAILED
 course_offering   1,212 rows            seats_taken > capacity : 0 rows (invariant holds)
 student           5,047 rows            instructor 205 · course 120 · prerequisite 112
 ```
@@ -56,7 +56,7 @@ evidence          : grade_audit                        <- the audit ledger
 
 The brief's realism rule — *many events referencing few entities* — is
 followed literally: 5k students and 205 instructors generate 1.2k sections
-and 166k enrolments. `enrolment` is the table Component C tunes.
+and 163k enrolments. `enrolment` is the table Component C tunes.
 
 ### 2.2 3NF, stated precisely
 
@@ -95,7 +95,7 @@ reasons that make it *controlled*, not sloppy:
    writes (the CHECK is revalidated after the trigger's row-lock wait —
    see §5).
 3. **It makes the critical operation cheap and explainable**: capacity is
-   one row read, not a 166k-row aggregate per enrolment.
+   one row read, not a 163k-row aggregate per enrolment.
 
 If challenged in the defense: the alternative is counting enrolments on
 every enrol attempt; the counter is the standard trade, and the audit
@@ -161,7 +161,7 @@ CHECK (home_addr IS NULL
 - `course.tags text[]` — catalogue keywords. Genuinely multi-valued; we never
   need relational access to the *set itself*, only containment searches
   (`tags @> ARRAY['databases']`) — exactly what a GIN index serves. This is
-  the column Component C's mandatory GIN index will target.
+  the column Component C's mandatory GIN index targets.
 - `instructor.office_hours text[]` — weekly availability slots; read-only
   display data surfaced through `v_section_summary`.
 
@@ -316,7 +316,7 @@ the deliverable:
 |---|---|---|
 | `v_section_summary` | regular view (owner privileges) | Catalog data only: titles, rooms, instructors, seats. No personal rows, so owner-privileged execution is *safe* and app roles need no grants on the base tables. |
 | `v_my_enrolments` | `security_invoker = true` (PG15+) | Student portal: personal rows. It MUST run with the caller's rights so RLS policies apply. It filters on the request context (`fn_current_student_id()`), and the base-table RLS still double-guards it. |
-| `mv_course_stats` | materialized view | Per-course aggregates over 166k enrolments: expensive to compute per request, fine to serve slightly stale. `proc_refresh_course_stats()` refreshes **CONCURRENTLY** (readers never blocked; requires the unique index we create). |
+| `mv_course_stats` | materialized view | Per-course aggregates over 163k enrolments: expensive to compute per request, fine to serve slightly stale. `proc_refresh_course_stats()` refreshes **CONCURRENTLY** (readers never blocked; requires the unique index we create). |
 
 The trap this section exists to demonstrate: **a naive view would have
 bypassed RLS** (pre-15 views run with the owner's rights, and the owner
@@ -410,9 +410,9 @@ Two honesty notes, both worth saying in the defense:
   the application path enforces prerequisites/retakes. **Engine** invariants
   (FK/CHECK/UNIQUE, the DAG, seat counter recomputation) hold for every
   writer; the recompute pass after the bulk insert is in `08` in plain SQL.
-- During the 166k-row load the per-row seat trigger is disabled
+- During the 163k-row load the per-row seat trigger is disabled
   (`ALTER TABLE … DISABLE TRIGGER USER`) and counters recomputed in one
-  UPDATE — firing a per-row trigger 166k times against the same few
+  UPDATE — firing a per-row trigger 163k times against the same few
   section rows would spend minutes on lock contention nobody competes for.
   FK triggers (internal, not USER) stay on, so referential integrity is
   never disabled. (Also in `08`, with comments.)
@@ -439,7 +439,7 @@ coin shared the ranking column).
 | `05_views.sql` | Catalog view (owner privileges), portal view (`security_invoker`), matview + unique index + CONCURRENT refresh procedure. | `WITH (security_invoker = true)` |
 | `06_security.sql` | Roles (guarded CREATEs), default-deny revokes, grant matrix, RLS + 4 policies. | the three-layer trust story |
 | `07_seed_reference.sql` | Hand rows: 6 depts, 6 programs, 5 instructors, 15 courses, 13 prereq edges, 12 sections, 12 students with scripted histories + 35 filler students to seat the demo section at 36/40. | every demo expectation is planted here |
-| `08_seed_volume.sql` | 105 courses + prerequisite ladders, 200 instructors, 5,000 students, 1,200 offerings, ~166k enrolments; recomputes seats; ANALYZE; first matview REFRESH. | the two teaching-note comments |
+| `08_seed_volume.sql` | 105 courses + prerequisite ladders, 200 instructors, 5,000 students, 1,200 offerings, ~163k enrolments; recomputes seats; ANALYZE; first matview REFRESH. | the two teaching-note comments |
 | `09_demo.sql` | The guided tour: OR features → functions → the enrolment + all five rejections → grading + audit → views → RLS. Runs in `BEGIN … ROLLBACK` so it is infinitely re-runnable; expected failures are caught by inner `EXCEPTION` blocks that **re-raise if the engine did not refuse** (self-checking). | the DO-block pattern |
 | `tests/concurrency_test.*` | The parallel-session proof (sh for the lab, ps1 for Windows). | the synchronized wake-up trick |
 
@@ -462,15 +462,14 @@ SELECT * FROM v_my_enrolments;                    -- exactly his 6 rows
 RESET app.student_id; RESET ROLE;
 ```
 
-## 11. What was deliberately left for Component C
+## 11. What Component C inherited (now measured)
 
-- No secondary indexes on `enrolment` (only PK + the UNIQUE). The schema
-  file says so in a comment; adding them now would erase the "before"
-  measurement.
-- The GIN index on `course.tags` does not exist yet — it is the required
-  index of the tuning study, not of the core.
-- `ANALYZE` after the bulk load keeps plans stable, so the friend's
-  EXPLAIN captures are honest.
-- The write-cost question (indexes vs insert speed) is measurable as-is:
-  the seat trigger is enabled post-seed, so their experiment pays real
-  trigger cost.
+- No secondary indexes on `enrolment` (only PK + the UNIQUE). That was
+  deliberate: it gave Component C a real "before" state to measure.
+- The GIN index on `course.tags` did not exist in the core; Component C
+  created it and reported the honest planner result on a 120-row catalogue.
+- `ANALYZE` after the bulk load keeps plans stable, so the EXPLAIN captures
+  are honest.
+- The write-cost question (indexes vs insert speed) was measurable as-is;
+  Component C measured +4.47 µs per enrolment and 1.8 MB of storage. The
+  full numbers are in `component-c/results.md`.

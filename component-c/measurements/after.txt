@@ -1,0 +1,154 @@
+Pager usage is off.
+Timing is on.
+
+============================================================
+ Component C — AFTER tuning (B-tree + partial B-tree + GIN)
+============================================================
+
+--- New indexes and storage -------------------------------------------
+           indexname           |  size   
+-------------------------------+---------
+ idx_course_tags_gin           | 16 kB
+ idx_enrolment_failed_grade    | 648 kB
+ idx_enrolment_offering_status | 1176 kB
+(3 rows)
+
+Time: 13.511 ms
+Time: 41.487 ms
+
+--- Q1 roster for offering 301 — warm-up ---------------------
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_enrolment_offering_status on enrolment e  (cost=0.29..112.75 rows=60 width=31) (actual time=0.302..0.683 rows=294.00 loops=1)
+   Index Cond: ((offering_id = 301) AND (status = 'ENROLLED'::text))
+   Index Searches: 1
+   Buffers: shared hit=13
+ Planning:
+   Buffers: shared hit=15
+ Planning Time: 0.311 ms
+ Execution Time: 0.773 ms
+(8 rows)
+
+Time: 2.277 ms
+--- Q1 roster — measured run ------------------------------------------
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_enrolment_offering_status on enrolment e  (cost=0.29..112.75 rows=60 width=31) (actual time=0.056..0.182 rows=294.00 loops=1)
+   Index Cond: ((offering_id = 301) AND (status = 'ENROLLED'::text))
+   Index Searches: 1
+   Buffers: shared hit=10
+ Planning Time: 0.942 ms
+ Execution Time: 0.262 ms
+(6 rows)
+
+Time: 3.178 ms
+
+--- Q2 failing grades, SPRING 2026 — warm-up --------------------------
+                                                                      QUERY PLAN                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Join  (cost=514.75..2754.27 rows=4677 width=23) (actual time=8.062..28.976 rows=7321.00 loops=1)
+   Hash Cond: (e.offering_id = o.offering_id)
+   Buffers: shared hit=1437 read=80
+   ->  Bitmap Heap Scan on enrolment e  (cost=478.16..2640.31 rows=29372 width=22) (actual time=7.248..21.108 rows=28889.00 loops=1)
+         Recheck Cond: (grade < '10'::numeric)
+         Heap Blocks: exact=1421
+         Buffers: shared hit=1421 read=80
+         ->  Bitmap Index Scan on idx_enrolment_failed_grade  (cost=0.00..470.82 rows=29372 width=0) (actual time=6.878..6.879 rows=28889.00 loops=1)
+               Index Searches: 1
+               Buffers: shared read=80
+   ->  Hash  (cost=34.18..34.18 rows=193 width=17) (actual time=0.745..0.746 rows=240.00 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 22kB
+         Buffers: shared hit=16
+         ->  Seq Scan on course_offering o  (cost=0.00..34.18 rows=193 width=17) (actual time=0.031..0.611 rows=240.00 loops=1)
+               Filter: ((term = 'SPRING'::text) AND (acad_year = 2026))
+               Rows Removed by Filter: 972
+               Buffers: shared hit=16
+ Planning:
+   Buffers: shared hit=44
+ Planning Time: 1.102 ms
+ Execution Time: 29.595 ms
+(21 rows)
+
+Time: 32.714 ms
+--- Q2 failing grades — measured run ----------------------------------
+                                                                      QUERY PLAN                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Join  (cost=514.75..2754.27 rows=4677 width=23) (actual time=4.404..24.373 rows=7321.00 loops=1)
+   Hash Cond: (e.offering_id = o.offering_id)
+   Buffers: shared hit=1517
+   ->  Bitmap Heap Scan on enrolment e  (cost=478.16..2640.31 rows=29372 width=22) (actual time=4.048..15.843 rows=28889.00 loops=1)
+         Recheck Cond: (grade < '10'::numeric)
+         Heap Blocks: exact=1421
+         Buffers: shared hit=1501
+         ->  Bitmap Index Scan on idx_enrolment_failed_grade  (cost=0.00..470.82 rows=29372 width=0) (actual time=3.675..3.679 rows=28889.00 loops=1)
+               Index Searches: 1
+               Buffers: shared hit=80
+   ->  Hash  (cost=34.18..34.18 rows=193 width=17) (actual time=0.305..0.309 rows=240.00 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 22kB
+         Buffers: shared hit=16
+         ->  Seq Scan on course_offering o  (cost=0.00..34.18 rows=193 width=17) (actual time=0.021..0.239 rows=240.00 loops=1)
+               Filter: ((term = 'SPRING'::text) AND (acad_year = 2026))
+               Rows Removed by Filter: 972
+               Buffers: shared hit=16
+ Planning:
+   Buffers: shared hit=13
+ Planning Time: 0.625 ms
+ Execution Time: 25.088 ms
+(21 rows)
+
+Time: 26.875 ms
+
+--- Q3 catalogue tag search — warm-up --------------------------------
+                                             QUERY PLAN                                             
+----------------------------------------------------------------------------------------------------
+ Seq Scan on course  (cost=0.00..3.50 rows=2 width=80) (actual time=0.031..0.069 rows=2.00 loops=1)
+   Filter: (tags @> '{databases}'::text[])
+   Rows Removed by Filter: 118
+   Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=93
+ Planning Time: 0.591 ms
+ Execution Time: 0.085 ms
+(8 rows)
+
+Time: 1.755 ms
+--- Q3 catalogue tag search — measured (default planner) -------------
+                                             QUERY PLAN                                             
+----------------------------------------------------------------------------------------------------
+ Seq Scan on course  (cost=0.00..3.50 rows=2 width=80) (actual time=0.021..0.059 rows=2.00 loops=1)
+   Filter: (tags @> '{databases}'::text[])
+   Rows Removed by Filter: 118
+   Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.084 ms
+ Execution Time: 0.071 ms
+(8 rows)
+
+Time: 0.551 ms
+--- Q3 catalogue tag search — forced GIN path (index validity) -------
+BEGIN
+Time: 0.254 ms
+SET
+Time: 0.368 ms
+                                                          QUERY PLAN                                                           
+-------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on course  (cost=8.54..10.56 rows=2 width=80) (actual time=0.045..0.046 rows=2.00 loops=1)
+   Recheck Cond: (tags @> '{databases}'::text[])
+   Heap Blocks: exact=1
+   Buffers: shared hit=3
+   ->  Bitmap Index Scan on idx_course_tags_gin  (cost=0.00..8.54 rows=2 width=0) (actual time=0.028..0.029 rows=2.00 loops=1)
+         Index Cond: (tags @> '{databases}'::text[])
+         Index Searches: 1
+         Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.423 ms
+ Execution Time: 0.084 ms
+(12 rows)
+
+Time: 1.478 ms
+ROLLBACK
+Time: 0.275 ms
+
+AFTER capture complete — record the numbers in results.md.

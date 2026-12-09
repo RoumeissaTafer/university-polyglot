@@ -136,3 +136,4 @@ CALL { MATCH ()-[r:FAILED]->()      RETURN count(r) AS failedEdges }
 CALL { MATCH ()-[r:ENROLLED_IN]->() RETURN count(r) AS enrolledEdges }
 RETURN departments, programs, courses, students,
        requiresEdges, passedEdges, failedEdges, enrolledEdges;
+

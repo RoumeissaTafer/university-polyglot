@@ -1,0 +1,59 @@
+Timing is on.
+
+=== write-cost run 1/5 ===
+BEGIN
+Time: 0.384 ms
+ALTER TABLE
+Time: 2.386 ms
+INSERT 0 1
+Time: 7.636 ms
+INSERT 0 5000
+Time: 74.241 ms
+ROLLBACK
+Time: 0.440 ms
+=== write-cost run 2/5 ===
+BEGIN
+Time: 0.261 ms
+ALTER TABLE
+Time: 1.127 ms
+INSERT 0 1
+Time: 1.242 ms
+INSERT 0 5000
+Time: 81.068 ms
+ROLLBACK
+Time: 0.424 ms
+=== write-cost run 3/5 ===
+BEGIN
+Time: 0.323 ms
+ALTER TABLE
+Time: 2.953 ms
+INSERT 0 1
+Time: 3.591 ms
+INSERT 0 5000
+Time: 69.272 ms
+ROLLBACK
+Time: 0.479 ms
+=== write-cost run 4/5 ===
+BEGIN
+Time: 0.283 ms
+ALTER TABLE
+Time: 0.940 ms
+INSERT 0 1
+Time: 1.472 ms
+INSERT 0 5000
+Time: 77.989 ms
+ROLLBACK
+Time: 0.480 ms
+=== write-cost run 5/5 ===
+BEGIN
+Time: 0.284 ms
+ALTER TABLE
+Time: 1.197 ms
+INSERT 0 1
+Time: 1.501 ms
+INSERT 0 5000
+Time: 66.147 ms
+ROLLBACK
+Time: 0.423 ms
+
+Write-cost capture complete — median of the five INSERT timings is the value to report.

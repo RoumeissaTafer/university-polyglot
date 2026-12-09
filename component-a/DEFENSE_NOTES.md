@@ -42,7 +42,7 @@ A: Yes, technically — and it's the one deliberate, documented exception.
 It's maintained exclusively by a trigger, guarded by
 `CHECK (seats_taken <= capacity)`, and it converts "a section cannot be
 overbooked" from an app-rule into a physical impossibility. The pure-3NF
-alternative (count on every attempt) makes the hot path a 166k-row
+alternative (count on every attempt) makes the hot path a 163k-row
 aggregate per enrolment. Trade made on purpose, stated in the README §2.3.
 
 ## PL/pgSQL
@@ -135,7 +135,7 @@ there, nobody else has INSERT on it.
 **Q: How long does a clean rebuild take and what do you get?**
 A: `docker compose down -v && docker compose up -d` — about a minute:
 schema, logic, security, hand reference rows, then generate_series
-volume: ~166,000 enrolments over ~1,200 sections, 5,047 students, 205
+volume: ~162,871 enrolments over ~1,200 sections, 5,047 students, 205
 instructors, 120 courses, and finally the self-checking demo. The log
 ends with "Demo finished" — if any rule had failed to refuse, ON_ERROR_STOP
 would have aborted the rebuild instead.
@@ -153,7 +153,7 @@ prerequisites. Inconsistent?**
 A: Honest, documented bulk behavior: only the *application* path
 (proc_enrol) enforces admission rules; a bulk seed bypasses procedures
 by definition. Engine invariants (FK/CHECK/UNIQUE/DAG/seat counter) hold
-for every writer. The alternative — running 166k enrolments through the
+for every writer. The alternative — running 163k enrolments through the
 procedure — would make the seed about business logic instead of volume.
 It's stated in both seed headers so the defense can say it first.
 

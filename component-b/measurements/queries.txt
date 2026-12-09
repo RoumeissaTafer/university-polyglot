@@ -1,0 +1,64 @@
+cycles
+0
+course, title, depthFromTarget
+"INFO1001", "Algorithmique et Programmation I", 4
+"INFO1002", "Algorithmique et Programmation II", 3
+"INFO1003", "Structures de Données", 2
+"MATH1002", "Algèbre Linéaire", 2
+"INFO2001", "Bases de Données Relationnelles", 1
+"INFO2002", "Programmation Orientée Objet", 1
+course, title, hops, paths
+"MATH1003", "Probabilités et Statistiques", 1, 1
+"INFO3002", "Intelligence Artificielle", 2, 1
+course, title, depthFromTarget, directPrereqs
+"INFO2001", "Bases de Données Relationnelles", 1, ["INFO1003", "MATH1002"]
+"INFO2002", "Programmation Orientée Objet", 1, ["INFO1003"]
+"INFO3001", "Bases de Données Avancées", 0, ["INFO2001", "INFO2002"]
+department, longestChain, coursesWithPrereqs
+"INFO", 17, 25
+"MATH", 17, 18
+"PHYS", 17, 17
+"BIOL", 16, 16
+"ECON", 16, 16
+"ELEC", 16, 16
+chainLength, deepestChain
+17, ["INFO5103", "INFO5097", "INFO5091", "INFO5085", "INFO5079", "INFO5073", "INFO5067", "INFO5061", "INFO5055", "INFO5049", "INFO5043", "INFO5037", "INFO5031", "INFO5025", "INFO5019", "INFO5013", "INFO5007", "INFO5001"]
+course, title, directDependents, transitiveDependents
+"INFO1001", "Algorithmique et Programmation I", 1, 6
+"INFO1002", "Algorithmique et Programmation II", 1, 5
+"INFO1003", "Structures de Données", 2, 4
+"INFO1004", "Architecture des Ordinateurs", 2, 2
+"INFO2002", "Programmation Orientée Objet", 2, 2
+"MATH1001", "Analyse I", 1, 2
+"MATH1002", "Algèbre Linéaire", 1, 2
+"INFO2001", "Bases de Données Relationnelles", 1, 1
+"INFO2003", "Systèmes d'Exploitation", 1, 1
+"MATH1003", "Probabilités et Statistiques", 1, 1
+course, title, studyYear, prerequisites
+"ECON5005", "Économie — Module 5005", 1, []
+"ELEC1001", "Circuits Électriques", 1, []
+"INFO1004", "Architecture des Ordinateurs", 1, []
+"PHYS1001", "Physique Générale I", 1, []
+"BIOL5006", "Biologie — Module 5006", 2, []
+"INFO2001", "Bases de Données Relationnelles", 2, ["INFO1003", "MATH1002"]
+"INFO2002", "Programmation Orientée Objet", 2, ["INFO1003"]
+"INFO5001", "Informatique — Module 5001", 2, []
+"MATH5002", "Mathématiques — Module 5002", 3, []
+"PHYS5003", "Physique — Module 5003", 4, []
+"ELEC5004", "Électronique — Module 5004", 5, []
+studentNo, name, forCourse, prerequisite, achieved, required
+"00000009", "Omar Lounis", "INFO3001", "INFO2002", 11.35, 12.0
+"00000011", "Reda Nait", "INFO3001", "INFO2001", 11.64, 12.0
+"00000030", "Lydia Hamlaoui", "INFO3001", "INFO2002", 11.87, 12.0
+"00000031", "Reda Ikhlef", "INFO3001", "INFO2001", 11.7, 12.0
+"00000047", "Walid Guerbi", "INFO3001", "INFO2001", 10.61, 12.0
+"00000052", "Salima Dahmani", "INFO3001", "INFO2001", 10.85, 12.0
+"00000063", "Yacine Rahmani", "INFO3001", "INFO2001", 11.52, 12.0
+"00000078", "Hafsa Ferhat", "INFO3001", "INFO2001", 10.38, 12.0
+"00000087", "Walid Ould-Ali", "INFO3001", "INFO2001", 10.13, 12.0
+"00000102", "Sara Dahmani", "INFO3001", "INFO2001", 10.78, 12.0
+"00000110", "Lydia Maachi", "INFO3001", "INFO2001", 10.48, 12.0
+"00000115", "Tarek Taleb", "INFO3001", "INFO2001", 10.71, 12.0
+"00000116", "Zineb Yahia", "INFO3001", "INFO2002", 11.03, 12.0
+"00000135", "Tarek Maachi", "INFO3001", "INFO2001", 10.89, 12.0
+"00000159", "Nabil Lounis", "INFO3001", "INFO2001", 11.43, 12.0

@@ -1,0 +1,128 @@
+Pager usage is off.
+Timing is on.
+
+============================================================
+ Component C — BEFORE tuning (no secondary indexes)
+============================================================
+
+--- Table volume -------------------------------------------------------
+   table_name    |  rows  
+-----------------+--------
+ course          |    120
+ course_offering |   1212
+ enrolment       | 162871
+ student         |   5047
+(4 rows)
+
+Time: 27.127 ms
+ indexname 
+-----------
+(0 rows)
+
+Time: 7.352 ms
+Time: 44.900 ms
+
+--- Q1 roster for offering 301 — warm-up ---------------------
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Seq Scan on enrolment e  (cost=0.00..4030.07 rows=72 width=31) (actual time=8.394..21.907 rows=294.00 loops=1)
+   Filter: ((offering_id = 301) AND (status = 'ENROLLED'::text))
+   Rows Removed by Filter: 162577
+   Buffers: shared hit=1587
+ Planning:
+   Buffers: shared hit=10
+ Planning Time: 0.182 ms
+ Execution Time: 21.975 ms
+(8 rows)
+
+Time: 23.390 ms
+--- Q1 roster — measured run ------------------------------------------
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Seq Scan on enrolment e  (cost=0.00..4030.07 rows=72 width=31) (actual time=5.458..20.287 rows=294.00 loops=1)
+   Filter: ((offering_id = 301) AND (status = 'ENROLLED'::text))
+   Rows Removed by Filter: 162577
+   Buffers: shared hit=1587
+ Planning Time: 0.273 ms
+ Execution Time: 20.337 ms
+(6 rows)
+
+Time: 21.365 ms
+
+--- Q2 failing grades, SPRING 2026 — warm-up --------------------------
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Hash Join  (cost=36.59..3735.05 rows=4568 width=23) (actual time=0.563..48.511 rows=7321.00 loops=1)
+   Hash Cond: (e.offering_id = o.offering_id)
+   Buffers: shared hit=1603
+   ->  Seq Scan on enrolment e  (cost=0.00..3622.89 rows=28685 width=22) (actual time=0.019..41.919 rows=28889.00 loops=1)
+         Filter: (grade < '10'::numeric)
+         Rows Removed by Filter: 133982
+         Buffers: shared hit=1587
+   ->  Hash  (cost=34.18..34.18 rows=193 width=17) (actual time=0.333..0.334 rows=240.00 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 22kB
+         Buffers: shared hit=16
+         ->  Seq Scan on course_offering o  (cost=0.00..34.18 rows=193 width=17) (actual time=0.014..0.257 rows=240.00 loops=1)
+               Filter: ((term = 'SPRING'::text) AND (acad_year = 2026))
+               Rows Removed by Filter: 972
+               Buffers: shared hit=16
+ Planning:
+   Buffers: shared hit=17
+ Planning Time: 0.508 ms
+ Execution Time: 49.148 ms
+(18 rows)
+
+Time: 51.565 ms
+--- Q2 failing grades — measured run ----------------------------------
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Hash Join  (cost=36.59..3735.05 rows=4568 width=23) (actual time=0.568..47.481 rows=7321.00 loops=1)
+   Hash Cond: (e.offering_id = o.offering_id)
+   Buffers: shared hit=1603
+   ->  Seq Scan on enrolment e  (cost=0.00..3622.89 rows=28685 width=22) (actual time=0.021..40.781 rows=28889.00 loops=1)
+         Filter: (grade < '10'::numeric)
+         Rows Removed by Filter: 133982
+         Buffers: shared hit=1587
+   ->  Hash  (cost=34.18..34.18 rows=193 width=17) (actual time=0.422..0.423 rows=240.00 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 22kB
+         Buffers: shared hit=16
+         ->  Seq Scan on course_offering o  (cost=0.00..34.18 rows=193 width=17) (actual time=0.015..0.297 rows=240.00 loops=1)
+               Filter: ((term = 'SPRING'::text) AND (acad_year = 2026))
+               Rows Removed by Filter: 972
+               Buffers: shared hit=16
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.438 ms
+ Execution Time: 48.161 ms
+(18 rows)
+
+Time: 49.348 ms
+
+--- Q3 catalogue tag search — warm-up --------------------------------
+                                             QUERY PLAN                                             
+----------------------------------------------------------------------------------------------------
+ Seq Scan on course  (cost=0.00..3.50 rows=2 width=80) (actual time=0.038..0.128 rows=2.00 loops=1)
+   Filter: (tags @> '{databases}'::text[])
+   Rows Removed by Filter: 118
+   Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.271 ms
+ Execution Time: 0.153 ms
+(8 rows)
+
+Time: 1.355 ms
+--- Q3 catalogue tag search — measured run ---------------------------
+                                             QUERY PLAN                                             
+----------------------------------------------------------------------------------------------------
+ Seq Scan on course  (cost=0.00..3.50 rows=2 width=80) (actual time=0.037..0.136 rows=2.00 loops=1)
+   Filter: (tags @> '{databases}'::text[])
+   Rows Removed by Filter: 118
+   Buffers: shared hit=2
+ Planning Time: 0.120 ms
+ Execution Time: 0.166 ms
+(6 rows)
+
+Time: 0.959 ms
+
+BEFORE capture complete — now run indexes.sql, then after.sql.
